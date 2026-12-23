@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple & Android Signature Motion Lab</title>
+    <!-- Tailwind CSS for responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #09090b;
+            color: #fafafa;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* =========================================================
+           1. APPLE DYNAMIC ISLAND (Metaball Gooey SVG Filter)
+           ========================================================= */
+        .gooey-stage {
+            filter: url('#apple-goo');
+        }
+        .island-pill {
+            transition: width 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        height 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        border-radius 0.55s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .island-satellite {
+            transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        opacity 0.35s ease;
+        }
+        @keyframes eqBounce {
+            0%, 100% { transform: scaleY(0.25); }
+            50% { transform: scaleY(1); }
+        }
+        .eq-bar {
+            transform-origin: bottom;
+            animation: eqBounce 0.7s ease-in-out infinite;
+        }
+
+        /* =========================================================
+           2. ANDROID MATERIAL YOU RIPPLE & MORPHING SHAPE
+           ========================================================= */
+        @keyframes materialRipple {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0.55;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(2.8);
+                opacity: 0;
+            }
+        }
+        .m3-ripple-wave {
+            position: absolute;
+            border-radius: 9999px;
+            pointer-events: none;
+            animation: materialRipple 0.75s cubic-bezier(0.2, 0, 0, 1) forwards;
+        }
+        /* Organic 8-scallop Material 3 cookie/flower morph */
+        .m3-morph-badge {
+            transition: border-radius 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        background-color 0.4s ease;
+        }
+
+        /* =========================================================
+           3. APPLE 3D SPATIAL VISIONOS PARALLAX CARD
+           ========================================================= */
+        .spatial-perspective {
+            perspective: 900px;
+        }
+        .spatial-card {
+            transform-style: preserve-3d;
+            transition: transform 0.12s ease-out;
+        }
+        .spatial-layer-mid {
+            transform: translateZ(28px);
+        }
+        .spatial-layer-top {
+            transform: translateZ(54px);
+        }
+
+        /* =========================================================
+           4. ANDROID PREDICTIVE BACK GESTURE (Spring Peel)
+           ========================================================= */
+        .predictive-sheet {
+            transform-origin: right center;
+            will-change: transform, border-radius;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-[#09090b]">
+
+    <!-- Hidden SVG Filter for True Apple Dynamic Island Liquid Merging -->
+    <svg class="hidden" aria-hidden="true">
+        <defs>
+            <filter id="apple-goo">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur" />
+                <feColorMatrix in="blur" mode="matrix"
+                    values="1 0 0 0 0
+                            0 1 0 0 0
+                            0 0 1 0 0
+                            0 0 0 22 -9" result="goo" />
+                <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- Header -->
+    <header class="w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]"></span>
+                <span class="font-mono-code text-xs uppercase tracking-widest text-neutral-400">
+                    Mobile OS Motion Architecture // Interactive Lab
+                </span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+                Apple iOS &amp; Android Material 3 Micro-Interactions
+            </h1>
+        </div>
+
+        <!-- Global Spring / Theme Controls -->
+        <div class="flex items-center gap-2 bg-white/5 border border-white/10 p-1.5 rounded-full">
+            <button id="triggerAllBtn" class="px-4 py-1.5 rounded-full bg-white text-black text-xs font-bold uppercase tracking-wider hover:bg-neutral-200 transition">
+                Trigger All Demos
+            </button>
+        </div>
+    </header>
+
+    <!-- 2x2 Bento Lab Grid -->
+    <main class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1">
+
+        <!-- =========================================================
+             CARD 1: APPLE DYNAMIC ISLAND (Metaball Liquid Morph)
+             ========================================================= -->
+        <section class="relative rounded-3xl bg-neutral-900/75 border border-white/10 p-6 flex flex-col justify-between min-h-[340px] overflow-hidden">
+            <div class="flex items-start justify-between gap-4 z-10">
+                <div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono-code uppercase tracking-wider bg-white/10 text-neutral-200 mb-2">
+                        Apple iOS • Spring + Gooey Metaball
+                    </span>
+                    <h2 class="text-lg font-bold">Dynamic Island Liquid Split &amp; Morph</h2>
+                    <p class="text-xs text-neutral-400 mt-0.5">
+                        Uses an SVG alpha-threshold filter + overshoot spring curves so detached pills merge like liquid mercury.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Interactive Stage -->
+            <div class="relative my-6 flex-1 flex flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-neutral-950 to-neutral-900 border border-white/5 py-8">
+                <!-- Gooey Layer (Background black blobs that fuse smoothly) -->
+                <div class="gooey-stage relative flex items-center justify-center w-full h-36">
+                    <!-- Main Island Blob -->
+                    <div id="islandBlob" class="island-pill bg-black w-36 h-10 rounded-[24px]"></div>
+                    <!-- Detachable Satellite Blob (Timer / AirDrop) -->
+                    <div id="satelliteBlob" class="island-satellite absolute bg-black w-11 h-11 rounded-full translate-x-0 opacity-0"></div>
+                </div>
+
+                <!-- Crisp Foreground UI Overlay (Unfiltered text/icons) -->
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div id="islandContent" class="flex items-center justify-between w-36 h-10 px-4 transition-all duration-500">
+                        <!-- Compact State Icons -->
+                        <div id="compactView" class="w-full flex items-center justify-between">
+                            <div class="w-5 h-5 rounded-full bg-gradient-to-tr from-amber-500 to-pink-500 flex items-center justify-center text-[9px] font-bold">♪</div>
+                            <div class="flex items-end gap-0.5 h-3">
+                                <span class="eq-bar w-0.5 h-3 bg-emerald-400 rounded-full" style="animation-delay:0s"></span>
+                                <span class="eq-bar w-0.5 h-2 bg-emerald-400 rounded-full" style="animation-delay:0.2s"></span>
+                                <span class="eq-bar w-0.5 h-3 bg-emerald-400 rounded-full" style="animation-delay:0.35s"></span>
+                                <span class="eq-bar w-0.5 h-1.5 bg-emerald-400 rounded-full" style="animation-delay:0.15s"></span>
+                            </div>
+                        </div>
+
+                        <!-- Expanded Live Activity View -->
+                        <div id="expandedView" class="hidden w-full flex-col justify-between h-full py-3.5 px-1">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center font-bold text-sm shadow-lg">
+                                        
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-bold text-white">Spatial Audio</div>
+                                        <div class="text-[10px] text-neutral-400">AirPods Pro • Connected</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-mono-code text-emerald-400 font-bold">94%</span>
+                            </div>
+                            <div class="w-full bg-white/15 h-1.5 rounded-full overflow-hidden mt-3">
+                                <div class="bg-white w-2/3 h-full rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Satellite Foreground Badge -->
+                    <div id="satelliteIcon" class="island-satellite absolute translate-x-0 opacity-0 text-amber-400 font-mono-code text-xs font-bold">
+                        0:42
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex flex-wrap gap-2 z-10">
+                <button data-island="compact" class="island-btn px-3 py-1.5 rounded-xl bg-white text-black text-xs font-bold transition">
+                    Compact Pill
+                </button>
+                <button data-island="split" class="island-btn px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+                    Liquid Split (2 Activities)
+                </button>
+                <button data-island="expanded" class="island-btn px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+                    Expand Widget
+                </button>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             CARD 2: ANDROID MATERIAL YOU (Ink Ripple + Shape Morph)
+             ========================================================= -->
+        <section class="relative rounded-3xl bg-neutral-900/75 border border-white/10 p-6 flex flex-col justify-between min-h-[340px] overflow-hidden">
+            <div class="flex items-start justify-between gap-4 z-10">
+                <div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono-code uppercase tracking-wider bg-lime-400/15 text-lime-300 mb-2">
+                        Android 15/16 • Material 3 Expressive
+                    </span>
+                    <h2 class="text-lg font-bold">Tactile Ink Ripple &amp; Organic Shape Morph</h2>
+                    <p class="text-xs text-neutral-400 mt-0.5">
+                        Click anywhere inside the Android Quick Settings tile to emit origin-tracked ink ripples &amp; morph geometry.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Interactive Material 3 Stage -->
+            <div class="relative my-6 flex-1 flex items-center justify-center gap-6 rounded-2xl bg-[#141712] border border-lime-400/10 p-6">
+                <!-- Interactive Quick Settings Pill with Coordinate Ink Ripple -->
+                <button id="m3Tile" class="relative overflow-hidden w-56 h-24 rounded-[28px] bg-[#252b1e] border border-lime-300/20 p-4 flex items-center gap-4 text-left transition-colors duration-300 cursor-pointer focus:outline-none">
+                    <!-- Morphing Material 3 Expressive Icon Container -->
+                    <div id="m3MorphIcon" class="m3-morph-badge w-14 h-14 rounded-full bg-lime-300 text-[#141712] flex items-center justify-center font-extrabold text-lg shrink-0 shadow-md">
+                        ⚡
+                    </div>
+                    <div class="pointer-events-none z-10">
+                        <div id="m3Title" class="text-sm font-bold text-lime-100">Adaptive Sound</div>
+                        <div id="m3Subtitle" class="text-xs text-lime-300/75 mt-0.5">Tap tile to ripple</div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Palette Switcher -->
+            <div class="flex items-center justify-between gap-2 z-10">
+                <span class="text-[11px] font-mono-code text-neutral-400 uppercase">Dynamic Monet Color:</span>
+                <div class="flex gap-2">
+                    <button data-theme="lime" class="m3-theme-btn w-6 h-6 rounded-full bg-lime-300 ring-2 ring-white transition" title="Matcha Lime"></button>
+                    <button data-theme="sky" class="m3-theme-btn w-6 h-6 rounded-full bg-sky-300 opacity-70 hover:opacity-100 transition" title="Pixel Sky"></button>
+                    <button data-theme="rose" class="m3-theme-btn w-6 h-6 rounded-full bg-rose-300 opacity-70 hover:opacity-100 transition" title="Coral Rose"></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             CARD 3: APPLE VISIONOS / iOS SPATIAL PARALLAX + SPECULAR SHEEN
+             ========================================================= -->
+        <section class="relative rounded-3xl bg-neutral-900/75 border border-white/10 p-6 flex flex-col justify-between min-h-[340px] overflow-hidden">
+            <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono-code uppercase tracking-wider bg-sky-400/15 text-sky-300 mb-2">
+                    Apple visionOS / tvOS • 3D Depth &amp; Specular Glint
+                </span>
+                <h2 class="text-lg font-bold">Spatial Glass Card &amp; Dynamic Light Glint</h2>
+                <p class="text-xs text-neutral-400 mt-0.5">
+                    Move your cursor or finger across the glass card to tilt multi-depth Z-layers and shift realistic specular lighting.
+                </p>
+            </div>
+
+            <!-- 3D Perspective Stage -->
+            <div id="spatialStage" class="spatial-perspective relative my-6 flex-1 flex items-center justify-center rounded-2xl bg-gradient-to-br from-slate-950 via-indigo-950/40 to-slate-950 border border-white/5 p-6 cursor-crosshair">
+                <div id="spatialCard" class="spatial-card relative w-72 h-40 rounded-3xl bg-white/10 backdrop-blur-xl border border-white/25 p-5 flex flex-col justify-between shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)]">
+                    <!-- Dynamic Specular Glare Overlay -->
+                    <div id="specularSheen" class="pointer-events-none absolute inset-0 rounded-3xl opacity-0 transition-opacity duration-300"
+                        style="background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.45), transparent 65%);">
+                    </div>
+
+                    <div class="spatial-layer-mid flex items-center justify-between">
+                        <span class="text-xs font-mono-code uppercase tracking-widest text-white/80">Vision Pass</span>
+                        <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold">Z-DEPTH</span>
+                    </div>
+
+                    <div class="spatial-layer-top">
+                        <div class="text-xl font-extrabold tracking-tight text-white drop-shadow">Spatial Computing</div>
+                        <div class="text-[11px] text-sky-200/80 mt-0.5">Hover or drag to tilt in 3D space</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center text-[11px] font-mono-code text-neutral-400">
+                <span>Pitch / Yaw: <span id="tiltReadout" class="text-white">0.0° / 0.0°</span></span>
+                <span>Layers: 3 Z-Planes</span>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             CARD 4: ANDROID PREDICTIVE BACK GESTURE (Spring Edge Peel)
+             ========================================================= -->
+        <section class="relative rounded-3xl bg-neutral-900/75 border border-white/10 p-6 flex flex-col justify-between min-h-[340px] overflow-hidden">
+            <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono-code uppercase tracking-wider bg-amber-400/15 text-amber-300 mb-2">
+                    Android Gesture Navigation • Scrubbable Physics
+                </span>
+                <h2 class="text-lg font-bold">Predictive Back Edge-Peel Gesture</h2>
+                <p class="text-xs text-neutral-400 mt-0.5">
+                    Drag from the left edge (or scrub the slider) to shrink the active screen and preview the home screen underneath.
+                </p>
+            </div>
+
+            <!-- Simulated Phone Viewport -->
+            <div id="predictiveViewport" class="relative my-6 flex-1 rounded-2xl bg-gradient-to-tr from-amber-500/20 via-orange-500/15 to-purple-500/20 border border-white/10 overflow-hidden flex items-center justify-center min-h-[175px]">
+                <!-- Underlying Home Screen Preview -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+                    <div class="grid grid-cols-4 gap-2.5 mb-2 opacity-80">
+                        <div class="w-7 h-7 rounded-xl bg-amber-400/80"></div>
+                        <div class="w-7 h-7 rounded-xl bg-sky-400/80"></div>
+                        <div class="w-7 h-7 rounded-xl bg-emerald-400/80"></div>
+                        <div class="w-7 h-7 rounded-xl bg-rose-400/80"></div>
+                    </div>
+                    <span class="text-[11px] font-mono-code uppercase tracking-widest text-amber-200">
+                        Home Launcher Preview
+                    </span>
+                </div>
+
+                <!-- Foreground Active App Window (Peels & Scales on Drag) -->
+                <div id="foregroundSheet" class="predictive-sheet relative w-full h-full bg-neutral-950 border border-white/15 p-5 flex flex-col justify-between shadow-2xl">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-white">Article Reader App</span>
+                        <span class="text-[10px] font-mono-code text-neutral-400">DRAG LEFT EDGE →</span>
+                    </div>
+                    <div class="space-y-2 my-auto">
+                        <div class="h-2.5 w-3/4 rounded-full bg-white/20"></div>
+                        <div class="h-2.5 w-1/2 rounded-full bg-white/10"></div>
+                    </div>
+                    <div class="text-[11px] text-amber-300/90 font-medium">
+                        ← Swipe right from left edge or use slider below
+                    </div>
+                </div>
+
+                <!-- Android Curved Back Pill Indicator -->
+                <div id="backChevronPill" class="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 -translate-x-full w-9 h-12 rounded-r-full bg-amber-300 text-black flex items-center justify-center font-extrabold shadow-lg">
+                    ‹
+                </div>
+            </div>
+
+            <!-- Interactive Gesture Scrubber -->
+            <div class="flex items-center gap-3">
+                <span class="text-[11px] font-mono-code text-neutral-400 uppercase shrink-0">Swipe Progress:</span>
+                <input id="backSlider" type="range" min="0" max="100" value="0" class="w-full accent-amber-300 cursor-pointer">
+                <span id="backPct" class="text-xs font-mono-code text-amber-300 w-10 text-right">0%</span>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        window.onload = function () {
+            /* =========================================================
+               1. APPLE DYNAMIC ISLAND CONTROLLER
+               ========================================================= */
+            const islandBlob = document.getElementById('islandBlob');
+            const satelliteBlob = document.getElementById('satelliteBlob');
+            const islandContent = document.getElementById('islandContent');
+            const satelliteIcon = document.getElementById('satelliteIcon');
+            const compactView = document.getElementById('compactView');
+            const expandedView = document.getElementById('expandedView');
+            const islandBtns = document.querySelectorAll('.island-btn');
+
+            function setIslandState(mode) {
+                islandBtns.forEach(btn => {
+                    const active = btn.dataset.island === mode;
+                    btn.classList.toggle('bg-white', active);
+                    btn.classList.toggle('text-black', active);
+                    btn.classList.toggle('font-bold', active);
+                    btn.classList.toggle('bg-white/10', !active);
+                });
+
+                if (mode === 'compact') {
+                    islandBlob.style.width = '144px';
+                    islandBlob.style.height = '40px';
+                    islandBlob.style.borderRadius = '24px';
+                    islandBlob.style.transform = 'translateX(0px)';
+
+                    islandContent.style.width = '144px';
+                    islandContent.style.height = '40px';
+                    islandContent.style.transform = 'translateX(0px)';
+
+                    satelliteBlob.style.transform = 'translateX(0px) scale(0.5)';
+                    satelliteBlob.style.opacity = '0';
+                    satelliteIcon.style.transform = 'translateX(0px)';
+                    satelliteIcon.style.opacity = '0';
+
+                    compactView.classList.remove('hidden');
+                    expandedView.classList.add('hidden');
+                    expandedView.classList.remove('flex');
+                } else if (mode === 'split') {
+                    // Shift main pill left & detach liquid satellite droplet right
+                    islandBlob.style.width = '136px';
+                    islandBlob.style.height = '40px';
+                    islandBlob.style.borderRadius = '24px';
+                    islandBlob.style.transform = 'translateX(-28px)';
+
+                    islandContent.style.width = '136px';
+                    islandContent.style.height = '40px';
+                    islandContent.style.transform = 'translateX(-28px)';
+
+                    satelliteBlob.style.transform = 'translateX(76px) scale(1)';
+                    satelliteBlob.style.opacity = '1';
+                    satelliteIcon.style.transform = 'translateX(76px)';
+                    satelliteIcon.style.opacity = '1';
+
+                    compactView.classList.remove('hidden');
+                    expandedView.classList.add('hidden');
+                    expandedView.classList.remove('flex');
+                } else if (mode === 'expanded') {
+                    islandBlob.style.width = '280px';
+                    islandBlob.style.height = '108px';
+                    islandBlob.style.borderRadius = '32px';
+                    islandBlob.style.transform = 'translateX(0px)';
+
+                    islandContent.style.width = '280px';
+                    islandContent.style.height = '108px';
+                    islandContent.style.transform = 'translateX(0px)';
+
+                    satelliteBlob.style.transform = 'translateX(0px) scale(0.4)';
+                    satelliteBlob.style.opacity = '0';
+                    satelliteIcon.style.transform = 'translateX(0px)';
+                    satelliteIcon.style.opacity = '0';
+
+                    compactView.classList.add('hidden');
+                    expandedView.classList.remove('hidden');
+                    expandedView.classList.add('flex');
+                }
+            }
+
+            islandBtns.forEach(btn => {
+                btn.addEventListener('click', () => setIslandState(btn.dataset.island));
+            });
+
+            /* =========================================================
+               2. ANDROID MATERIAL 3 RIPPLE & SHAPE MORPH
+               ========================================================= */
+            const m3Tile = document.getElementById('m3Tile');
+            const m3MorphIcon = document.getElementById('m3MorphIcon');
+            const m3Title = document.getElementById('m3Title');
+            const m3Subtitle = document.getElementById('m3Subtitle');
+
+            let m3Active = false;
+            let m3Color = 'rgba(190, 242, 100, 0.45)'; // Lime ripple
+
+            const m3Themes = {
+                lime: {
+                    tileBg: '#252b1e',
+                    iconBg: '#bef264',
+                    text: '#ecfccb',
+                    ripple: 'rgba(190, 242, 100, 0.45)'
+                },
+                sky: {
+                    tileBg: '#172536',
+                    iconBg: '#7dd3fc',
+                    text: '#e0f2fe',
+                    ripple: 'rgba(125, 211, 252, 0.45)'
+                },
+                rose: {
+                    tileBg: '#311a22',
+                    iconBg: '#fda4af',
+                    text: '#ffe4e6',
+                    ripple: 'rgba(253, 164, 175, 0.45)'
+                }
+            };
+
+            document.querySelectorAll('.m3-theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.m3-theme-btn').forEach(b => {
+                        b.classList.remove('ring-2', 'ring-white');
+                        b.classList.add('opacity-70');
+                    });
+                    btn.classList.add('ring-2', 'ring-white');
+                    btn.classList.remove('opacity-70');
+
+                    const t = m3Themes[btn.dataset.theme];
+                    m3Tile.style.backgroundColor = t.tileBg;
+                    m3MorphIcon.style.backgroundColor = t.iconBg;
+                    m3Title.style.color = t.text;
+                    m3Subtitle.style.color = t.iconBg;
+                    m3Color = t.ripple;
+                });
+            });
+
+            function triggerMaterialRipple(clientX, clientY) {
+                const rect = m3Tile.getBoundingClientRect();
+                const x = clientX ? clientX - rect.left : rect.width / 2;
+                const y = clientY ? clientY - rect.top : rect.height / 2;
+                const diameter = Math.max(rect.width, rect.height);
+
+                const wave = document.createElement('span');
+                wave.className = 'm3-ripple-wave';
+                wave.style.width = `${diameter}px`;
+                wave.style.height = `${diameter}px`;
+                wave.style.left = `${x}px`;
+                wave.style.top = `${y}px`;
+                wave.style.backgroundColor = m3Color;
+                m3Tile.appendChild(wave);
+
+                wave.addEventListener('animationend', () => wave.remove());
+
+                // Morph circle <-> squircle/clover shape with spring overshoot
+                m3Active = !m3Active;
+                if (m3Active) {
+                    m3MorphIcon.style.borderRadius = '18px';
+                    m3MorphIcon.style.transform = 'rotate(90deg) scale(1.08)';
+                    m3Subtitle.textContent = 'Active • Spatial EQ On';
+                } else {
+                    m3MorphIcon.style.borderRadius = '9999px';
+                    m3MorphIcon.style.transform = 'rotate(0deg) scale(1)';
+                    m3Subtitle.textContent = 'Tap tile to ripple';
+                }
+            }
+
+            m3Tile.addEventListener('click', (e) => triggerMaterialRipple(e.clientX, e.clientY));
+
+            /* =========================================================
+               3. APPLE VISIONOS 3D PARALLAX & SPECULAR SHEEN
+               ========================================================= */
+            const spatialStage = document.getElementById('spatialStage');
+            const spatialCard = document.getElementById('spatialCard');
+            const specularSheen = document.getElementById('specularSheen');
+            const tiltReadout = document.getElementById('tiltReadout');
+
+            function updateSpatialTilt(clientX, clientY) {
+                const rect = spatialStage.getBoundingClientRect();
+                const nx = ((clientX - rect.left) / rect.width) * 2 - 1;  // -1 to 1
+                const ny = ((clientY - rect.top) / rect.height) * 2 - 1; // -1 to 1
+
+                const rotateY = nx * 18;
+                const rotateX = -ny * 18;
+
+                spatialCard.style.transform = `rotateX(${rotateX.toFixed(1)}deg) rotateY(${rotateY.toFixed(1)}deg)`;
+                tiltReadout.textContent = `${rotateX.toFixed(1)}° / ${rotateY.toFixed(1)}°`;
+
+                // Position specular glint opposite tilt angle
+                const glintX = 50 - nx * 45;
+                const glintY = 50 - ny * 45;
+                specularSheen.style.opacity = '1';
+                specularSheen.style.background = `radial-gradient(circle at ${glintX}% ${glintY}%, rgba(255,255,255,0.42), transparent 65%)`;
+            }
+
+            function resetSpatialTilt() {
+                spatialCard.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                specularSheen.style.opacity = '0';
+                tiltReadout.textContent = '0.0° / 0.0°';
+            }
+
+            spatialStage.addEventListener('mousemove', (e) => updateSpatialTilt(e.clientX, e.clientY));
+            spatialStage.addEventListener('mouseleave', resetSpatialTilt);
+            spatialStage.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) updateSpatialTilt(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            spatialStage.addEventListener('touchend', resetSpatialTilt);
+
+            /* =========================================================
+               4. ANDROID PREDICTIVE BACK GESTURE (Spring Edge Peel)
+               ========================================================= */
+            const predictiveViewport = document.getElementById('predictiveViewport');
+            const foregroundSheet = document.getElementById('foregroundSheet');
+            const backChevronPill = document.getElementById('backChevronPill');
+            const backSlider = document.getElementById('backSlider');
+            const backPct = document.getElementById('backPct');
+
+            let isDraggingBack = false;
+            let dragStartX = 0;
+
+            function applyPredictiveProgress(progress01, animateSpring = false) {
+                const p = Math.max(0, Math.min(1, progress01));
+                const pct = Math.round(p * 100);
+                backSlider.value = pct;
+                backPct.textContent = `${pct}%`;
+
+                foregroundSheet.style.transition = animateSpring
+                    ? 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.45s ease'
+                    : 'none';
+                backChevronPill.style.transition = animateSpring
+                    ? 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    : 'none';
+
+                // Android 14+ predictive back curve: scales down to 0.84, shifts right, rounds corners
+                const scale = 1 - p * 0.16;
+                const translateX = p * 44;
+                const radius = p * 28;
+                foregroundSheet.style.transform = `translateX(${translateX}px) scale(${scale})`;
+                foregroundSheet.style.borderRadius = `${radius}px`;
+
+                // Back chevron pill emerges from left edge
+                const pillShift = -100 + p * 100;
+                backChevronPill.style.transform = `translate(${pillShift}%, -50%) scale(${0.7 + p * 0.3})`;
+            }
+
+            backSlider.addEventListener('input', (e) => {
+                applyPredictiveProgress(parseFloat(e.target.value) / 100, false);
+            });
+
+            predictiveViewport.addEventListener('mousedown', (e) => {
+                isDraggingBack = true;
+                dragStartX = e.clientX;
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDraggingBack) return;
+                const deltaX = Math.max(0, e.clientX - dragStartX);
+                applyPredictiveProgress(deltaX / 160, false);
+            });
+            window.addEventListener('mouseup', () => {
+                if (!isDraggingBack) return;
+                isDraggingBack = false;
+                // Spring back to rest
+                applyPredictiveProgress(0, true);
+            });
+
+            predictiveViewport.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    isDraggingBack = true;
+                    dragStartX = e.touches[0].clientX;
+                }
+            }, { passive: true });
+            window.addEventListener('touchmove', (e) => {
+                if (!isDraggingBack || e.touches.length === 0) return;
+                const deltaX = Math.max(0, e.touches[0].clientX - dragStartX);
+                applyPredictiveProgress(deltaX / 160, false);
+            }, { passive: true });
+            window.addEventListener('touchend', () => {
+                if (!isDraggingBack) return;
+                isDraggingBack = false;
+                applyPredictiveProgress(0, true);
+            });
+
+            /* =========================================================
+               GLOBAL DEMO CHOREOGRAPHY BUTTON
+               ========================================================= */
+            document.getElementById('triggerAllBtn').addEventListener('click', () => {
+                // 1. Dynamic Island liquid split -> expand -> compact
+                setIslandState('split');
+                setTimeout(() => setIslandState('expanded'), 850);
+                setTimeout(() => setIslandState('compact'), 2200);
+
+                // 2. Material 3 ink ripple & shape morph
+                triggerMaterialRipple();
+
+                // 3. Spatial Card 3D sweep
+                const rect = spatialStage.getBoundingClientRect();
+                updateSpatialTilt(rect.left + rect.width * 0.8, rect.top + rect.height * 0.25);
+                setTimeout(resetSpatialTilt, 1100);
+
+                // 4. Predictive Back spring scrub
+                applyPredictiveProgress(0.85, true);
+                setTimeout(() => applyPredictiveProgress(0, true), 900);
+            });
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nothing OS Glyph Matrix & Acoustic Synth Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural hardware synthesizer audio (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #111113;
+            color: #e4e4e7;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-dot {
+            font-family: 'DotGothic16', monospace;
+        }
+        /* Teenage Engineering / Nothing OS Industrial Matte Chassis */
+        .chassis-surface {
+            background: linear-gradient(145deg, #1b1b1f 0%, #141417 100%);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+        .hardware-well {
+            background: #0b0b0d;
+            box-shadow:
+                inset 0 3px 10px rgba(0, 0, 0, 0.9),
+                0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        /* Tactile Mechanical Switch Keycap */
+        .mech-key {
+            transition: transform 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.08s ease;
+            box-shadow:
+                0 5px 0 #09090b,
+                0 8px 14px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        .mech-key:active, .mech-key.pressed {
+            transform: translateY(4px);
+            box-shadow:
+                0 1px 0 #09090b,
+                0 2px 5px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+        /* Rotary Encoder Dial */
+        .rotary-dial {
+            background: conic-gradient(from 180deg, #27272a, #3f3f46, #18181b, #27272a);
+            box-shadow:
+                0 10px 20px rgba(0, 0, 0, 0.7),
+                inset 0 1px 2px rgba(255, 255, 255, 0.25);
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-[#111113]">
+
+    <!-- Top Industrial Spec Header -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3.5">
+            <div class="w-3.5 h-3.5 rounded-full bg-[#ff3b30] shadow-[0_0_12px_#ff3b30] animate-pulse"></div>
+            <div>
+                <div class="text-[10px] uppercase tracking-[0.25em] text-zinc-500">
+                    MODEL GLYPH-01 // AUDIO-REACTIVE MATRIX
+                </div>
+                <h1 class="font-dot text-xl sm:text-2xl tracking-wider text-white">
+                    NOTHING GLYPH &amp; TACTILE SYNTH LAB
+                </h1>
+            </div>
+        </div>
+
+        <!-- Audio Engine Status & Preset Mode Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button id="audioToggleBtn" class="px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider bg-[#ff3b30] text-white shadow-[0_0_20px_rgba(255,59,48,0.4)] hover:bg-[#ff5147] transition">
+                ● Enable Synth Audio
+            </button>
+            <button id="sequencerBtn" class="px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 transition">
+                ▶ Auto Glyph Beat
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Hardware Unit Chassis -->
+    <main class="w-full max-w-6xl mx-auto chassis-surface rounded-[32px] border border-white/10 p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+
+        <!-- LEFT: Transparent Backplate Glyph LED Matrix (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between text-[11px] text-zinc-400">
+                <span class="uppercase tracking-widest">GLYPH INTERFACE [480 MICRO-LEDS]</span>
+                <span id="matrixModeLabel" class="font-dot text-white">MODE: RADIAL PULSE</span>
+            </div>
+
+            <!-- Recessed Glass LED Canvas -->
+            <div class="hardware-well relative rounded-3xl border border-white/10 aspect-[4/3] sm:aspect-[16/11] overflow-hidden flex items-center justify-center">
+                <canvas id="glyphCanvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+
+                <!-- Corner Industrial Screw Details -->
+                <span class="pointer-events-none absolute top-3 left-3 w-2.5 h-2.5 rounded-full border border-zinc-700 flex items-center justify-center text-[7px] text-zinc-600">+</span>
+                <span class="pointer-events-none absolute top-3 right-3 w-2.5 h-2.5 rounded-full border border-zinc-700 flex items-center justify-center text-[7px] text-zinc-600">+</span>
+                <span class="pointer-events-none absolute bottom-3 left-3 w-2.5 h-2.5 rounded-full border border-zinc-700 flex items-center justify-center text-[7px] text-zinc-600">+</span>
+                <span class="pointer-events-none absolute bottom-3 right-3 w-2.5 h-2.5 rounded-full border border-zinc-700 flex items-center justify-center text-[7px] text-zinc-600">+</span>
+
+                <div id="canvasHint" class="pointer-events-none absolute bottom-3 px-3 py-1 rounded-full bg-black/70 border border-white/10 text-[10px] tracking-widest uppercase text-zinc-300">
+                    Draw across LEDs or press mechanical keys
+                </div>
+            </div>
+
+            <!-- Glyph Pattern Mode Selector -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <button data-pattern="radial" class="pattern-btn py-2.5 px-3 rounded-xl bg-white text-black text-xs font-bold uppercase tracking-wider transition">
+                    01. Ring Glyph
+                </button>
+                <button data-pattern="spectrum" class="pattern-btn py-2.5 px-3 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold uppercase tracking-wider transition">
+                    02. VU Equalizer
+                </button>
+                <button data-pattern="life" class="pattern-btn py-2.5 px-3 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold uppercase tracking-wider transition">
+                    03. Cellular Automata
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT: Teenage Engineering Tactile Rotary Encoders & Mechanical Keys (5 Cols) -->
+        <section class="lg:col-span-5 flex flex-col justify-between gap-6">
+            <!-- Dot-Matrix OLED Parameter Readout -->
+            <div class="hardware-well rounded-2xl border border-white/10 p-4 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between text-[10px] text-zinc-500 uppercase tracking-widest">
+                    <span>OP-GLYPH DSP ENGINE</span>
+                    <span id="bpmReadout" class="text-[#ff3b30] font-bold">118 BPM</span>
+                </div>
+                <div class="font-dot text-2xl sm:text-3xl text-white tracking-wider flex items-center justify-between">
+                    <span id="noteDisplay">C4 • IDLE</span>
+                    <span id="waveDisplay" class="text-sm text-zinc-400">FM-BELL</span>
+                </div>
+                <!-- Mini Dot-Matrix Bar Meter -->
+                <div id="oledBars" class="grid grid-cols-16 gap-1 h-2 pt-1"></div>
+            </div>
+
+            <!-- Dual Tactile Rotary Dials (Drag Up/Down or Rotate) -->
+            <div class="grid grid-cols-2 gap-4">
+                <!-- Dial 1: Cutoff / LED Decay -->
+                <div class="hardware-well rounded-2xl border border-white/5 p-4 flex flex-col items-center justify-between gap-3">
+                    <span class="text-[10px] uppercase tracking-widest text-zinc-400">FILTER / PERSIST</span>
+                    <div id="dial1" data-value="0.65" class="rotary-dial relative w-20 h-20 rounded-full flex items-center justify-center cursor-ns-resize border border-white/15">
+                        <div id="dial1Indicator" class="w-1.5 h-6 bg-[#ff3b30] rounded-full origin-bottom -translate-y-3 shadow-[0_0_8px_#ff3b30]"></div>
+                    </div>
+                    <span id="dial1Val" class="font-dot text-sm text-white">65%</span>
+                </div>
+
+                <!-- Dial 2: Tempo / Pitch Shift -->
+                <div class="hardware-well rounded-2xl border border-white/5 p-4 flex flex-col items-center justify-between gap-3">
+                    <span class="text-[10px] uppercase tracking-widest text-zinc-400">TEMPO / HARMONIC</span>
+                    <div id="dial2" data-value="0.45" class="rotary-dial relative w-20 h-20 rounded-full flex items-center justify-center cursor-ns-resize border border-white/15">
+                        <div id="dial2Indicator" class="w-1.5 h-6 bg-white rounded-full origin-bottom -translate-y-3"></div>
+                    </div>
+                    <span id="dial2Val" class="font-dot text-sm text-white">118 BPM</span>
+                </div>
+            </div>
+
+            <!-- 8 Mechanical Tactile Sound & Glyph Trigger Keys -->
+            <div>
+                <div class="flex justify-between text-[10px] uppercase tracking-widest text-zinc-500 mb-2">
+                    <span>TACTILE TRIGGER MATRIX [KEYS 1-8]</span>
+                    <span>PENTATONIC</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2.5">
+                    <button data-note="C4" data-key="1" data-glyph="0" class="mech-key h-16 rounded-2xl bg-zinc-200 text-black font-bold flex flex-col items-center justify-between p-2.5">
+                        <span class="w-2 h-2 rounded-full bg-[#ff3b30] self-end"></span>
+                        <span class="font-dot text-sm">C4</span>
+                    </button>
+                    <button data-note="D4" data-key="2" data-glyph="1" class="mech-key h-16 rounded-2xl bg-zinc-200 text-black font-bold flex flex-col items-center justify-between p-2.5">
+                        <span class="w-2 h-2 rounded-full bg-zinc-400 self-end"></span>
+                        <span class="font-dot text-sm">D4</span>
+                    </button>
+                    <button data-note="E4" data-key="3" data-glyph="2" class="mech-key h-16 rounded-2xl bg-zinc-200 text-black font-bold flex flex-col items-center justify-between p-2.5">
+                        <span class="w-2 h-2 rounded-full bg-zinc-400 self-end"></span>
+                        <span class="font-dot text-sm">E4</span>
+                    </button>
+                    <button data-note="G4" data-key="4" data-glyph="3" class="mech-key h-16 rounded-2xl bg-[#ff3b30] text-white font-bold flex flex-col items-center justify-between p-2.5">
+                        <span class="w-2 h-2 rounded-full bg-white self-end"></span>
+                        <span class="font-dot text-sm">G4</span>
+                    </button>
+                    <button data-note="A4" data-key="5" data-glyph="4" class="mech-key h-16 rounded-2xl bg-zinc-800 text-white border border-white/10 font-bold flex flex-col items-center justify-between p-2.5">
+                        <span class="w-2 h-2 rounded-full bg-zinc-500 self-end"></span>
+                        <span class="font-dot text-sm">A4</span>
+                    </button>
+                    <button data-note="C5" data-key="6" data-glyph="5" class="mech-key h-16 rounded-2xl bg-zinc-800 text-white border border-white/10 font-bold flex flex-col items-center justify-between p-2.5">
+                        <span class="w-2 h-2 rounded-full bg-zinc-500 self-end"></span>
+                        <span class="font-dot text-sm">C5</span>
+                    </button>
+                    <button data-note="D5" data-key="7" data-glyph="6" class="mech-key h-16 rounded-2xl bg-zinc-800 text-white border border-white/10 font-bold flex flex-col items-center justify-between p-2.5">
+                        <span class="w-2 h-2 rounded-full bg-zinc-500 self-end"></span>
+                        <span class="font-dot text-sm">D5</span>
+                    </button>
+                    <button data-note="E5" data-key="8" data-glyph="7" class="mech-key h-16 rounded-2xl bg-zinc-700 text-white border border-white/15 font-bold flex flex-col items-center justify-between p-2.5">
+                        <span class="w-2 h-2 rounded-full bg-[#ff3b30] self-end"></span>
+                        <span class="font-dot text-sm">E5</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        window.onload = function () {
+            const canvas = document.getElementById('glyphCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // ---------------------------------------------------------
+            // 1. DOT-MATRIX LED GRID STATE (28 x 18 = 504 Micro-LEDs)
+            // ---------------------------------------------------------
+            const COLS = 28;
+            const ROWS = 18;
+            const leds = new Float32Array(COLS * ROWS);      // Brightness 0..1
+            const ledAccent = new Uint8Array(COLS * ROWS);   // 0 = Pure White LED, 1 = Nothing Red LED
+            const lifeGrid = new Uint8Array(COLS * ROWS);
+
+            const state = {
+                pattern: 'radial', // 'radial' | 'spectrum' | 'life'
+                decay: 0.91,
+                bpm: 118,
+                audioReady: false,
+                sequencerPlaying: false,
+                stepIndex: 0,
+                spectrumBands: new Float32Array(COLS)
+            };
+
+            // Seed cellular automata grid
+            function seedLife() {
+                for (let i = 0; i < lifeGrid.length; i++) {
+                    lifeGrid[i] = Math.random() > 0.72 ? 1 : 0;
+                    ledAccent[i] = Math.random() > 0.88 ? 1 : 0;
+                }
+            }
+            seedLife();
+
+            // Build mini OLED meter bars
+            const oledBarsEl = document.getElementById('oledBars');
+            for (let i = 0; i < 16; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'rounded-sm bg-zinc-800 transition-colors duration-75';
+                oledBarsEl.appendChild(bar);
+            }
+
+            // ---------------------------------------------------------
+            // 2. TONE.JS PROCEDURAL HARDWARE SYNTHESIZER
+            // ---------------------------------------------------------
+            let polySynth = null;
+            let bassSynth = null;
+            let filter = null;
+
+            async function initAudio() {
+                if (state.audioReady) return;
+                await Tone.start();
+
+                filter = new Tone.Filter(1800, 'lowpass').toDestination();
+                const reverb = new Tone.Reverb({ decay: 1.6, wet: 0.25 }).connect(filter);
+
+                polySynth = new Tone.PolySynth(Tone.FMSynth, {
+                    harmonicity: 2.5,
+                    modulationIndex: 6,
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.008, decay: 0.28, sustain: 0.1, release: 0.6 }
+                }).connect(reverb);
+                polySynth.volume.value = -8;
+
+                bassSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.04,
+                    octaves: 4,
+                    envelope: { attack: 0.002, decay: 0.22, sustain: 0, release: 0.1 }
+                }).toDestination();
+                bassSynth.volume.value = -10;
+
+                state.audioReady = true;
+                const btn = document.getElementById('audioToggleBtn');
+                btn.textContent = '● Synth Audio Active';
+                btn.classList.remove('bg-[#ff3b30]');
+                btn.classList.add('bg-emerald-500', 'text-black');
+            }
+
+            document.getElementById('audioToggleBtn').addEventListener('click', initAudio);
+
+            // Trigger a Glyph Zone + Synthesized Note
+            function triggerGlyphNote(note, glyphIdx, isRed = false) {
+                if (state.audioReady && polySynth) {
+                    polySynth.triggerAttackRelease(note, '16n');
+                }
+
+                document.getElementById('noteDisplay').textContent = `${note} • TRIG`;
+
+                // Illuminate Glyph geometry corresponding to the triggered key
+                const cx = (COLS - 1) * 0.5;
+                const cy = (ROWS - 1) * 0.5;
+
+                if (state.pattern === 'radial') {
+                    // Concentric Nothing Phone Glyph C-ring pulse
+                    const targetRadius = 2.0 + glyphIdx * 1.15;
+                    for (let r = 0; r < ROWS; r++) {
+                        for (let c = 0; c < COLS; c++) {
+                            const idx = r * COLS + c;
+                            const dist = Math.hypot((c - cx) * 0.85, r - cy);
+                            if (Math.abs(dist - targetRadius) < 1.35) {
+                                leds[idx] = 1.0;
+                                ledAccent[idx] = (glyphIdx === 3 || glyphIdx === 7 || isRed) ? 1 : 0;
+                            }
+                        }
+                    }
+                } else if (state.pattern === 'spectrum') {
+                    // Spike columns around the key index
+                    const centerCol = Math.floor(((glyphIdx + 0.5) / 8) * COLS);
+                    for (let offset = -2; offset <= 2; offset++) {
+                        const col = centerCol + offset;
+                        if (col >= 0 && col < COLS) {
+                            state.spectrumBands[col] = Math.max(state.spectrumBands[col], 1.0 - Math.abs(offset) * 0.25);
+                        }
+                    }
+                } else if (state.pattern === 'life') {
+                    // Inject glider/burst into cellular automata
+                    const centerCol = Math.floor(((glyphIdx + 0.5) / 8) * COLS);
+                    const centerRow = Math.floor(ROWS * 0.5);
+                    for (let dr = -2; dr <= 2; dr++) {
+                        for (let dc = -2; dc <= 2; dc++) {
+                            const rr = (centerRow + dr + ROWS) % ROWS;
+                            const cc = (centerCol + dc + COLS) % COLS;
+                            if (Math.random() > 0.35) {
+                                lifeGrid[rr * COLS + cc] = 1;
+                                leds[rr * COLS + cc] = 1.0;
+                            }
+                        }
+                    }
+                }
+
+                // Flash OLED bars
+                const bars = oledBarsEl.children;
+                for (let i = 0; i < bars.length; i++) {
+                    const active = i <= (glyphIdx + 1) * 2;
+                    bars[i].style.backgroundColor = active ? (i > 11 ? '#ff3b30' : '#ffffff') : '#27272a';
+                }
+            }
+
+            // ---------------------------------------------------------
+            // 3. MECHANICAL KEYBOARD & POINTER INTERACTIONS
+            // ---------------------------------------------------------
+            const keyButtons = document.querySelectorAll('.mech-key');
+            const keyMap = {};
+
+            keyButtons.forEach(btn => {
+                const note = btn.dataset.note;
+                const glyphIdx = parseInt(btn.dataset.glyph, 10);
+                keyMap[btn.dataset.key] = btn;
+
+                const pressHandler = async (e) => {
+                    e.preventDefault();
+                    if (!state.audioReady) await initAudio();
+                    btn.classList.add('pressed');
+                    triggerGlyphNote(note, glyphIdx, glyphIdx === 3 || glyphIdx === 7);
+                    setTimeout(() => btn.classList.remove('pressed'), 120);
+                };
+
+                btn.addEventListener('mousedown', pressHandler);
+                btn.addEventListener('touchstart', pressHandler, { passive: false });
+            });
+
+            // Physical keyboard 1-8 support
+            window.addEventListener('keydown', async (e) => {
+                if (keyMap[e.key] && !e.repeat) {
+                    const btn = keyMap[e.key];
+                    if (!state.audioReady) await initAudio();
+                    btn.classList.add('pressed');
+                    triggerGlyphNote(btn.dataset.note, parseInt(btn.dataset.glyph, 10));
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                if (keyMap[e.key]) keyMap[e.key].classList.remove('pressed');
+            });
+
+            // Draw directly on LED Matrix Canvas
+            let isDrawingMatrix = false;
+            const scaleNotes = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'];
+            let lastScrubCol = -1;
+
+            function paintMatrixAt(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const nx = (clientX - rect.left) / rect.width;
+                const ny = (clientY - rect.top) / rect.height;
+                const c = Math.floor(nx * COLS);
+                const r = Math.floor(ny * ROWS);
+
+                document.getElementById('canvasHint').style.opacity = '0';
+
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        const rr = r + dr;
+                        const cc = c + dc;
+                        if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) {
+                            const idx = rr * COLS + cc;
+                            const falloff = (dr === 0 && dc === 0) ? 1.0 : 0.55;
+                            leds[idx] = Math.max(leds[idx], falloff);
+                            ledAccent[idx] = (Math.abs(dr) + Math.abs(dc) === 0) ? 1 : 0;
+                            if (state.pattern === 'life') lifeGrid[idx] = 1;
+                        }
+                    }
+                }
+
+                // Trigger soft harp/arpeggio note when scrubbing across columns
+                if (c !== lastScrubCol && c >= 0 && c < COLS) {
+                    lastScrubCol = c;
+                    const note = scaleNotes[c % scaleNotes.length];
+                    if (state.audioReady && polySynth) {
+                        polySynth.triggerAttackRelease(note, '32n', undefined, 0.35);
+                        document.getElementById('noteDisplay').textContent = `${note} • SCRUB`;
+                    }
+                }
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                isDrawingMatrix = true;
+                paintMatrixAt(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (isDrawingMatrix) paintMatrixAt(e.clientX, e.clientY);
+            });
+            window.addEventListener('mouseup', () => {
+                isDrawingMatrix = false;
+                lastScrubCol = -1;
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                isDrawingMatrix = true;
+                if (e.touches.length > 0) paintMatrixAt(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (isDrawingMatrix && e.touches.length > 0) paintMatrixAt(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchend', () => {
+                isDrawingMatrix = false;
+                lastScrubCol = -1;
+            });
+
+            // ---------------------------------------------------------
+            // 4. TACTILE ROTARY DIALS (Vertical Drag Control)
+            // ---------------------------------------------------------
+            function setupDial(dialId, indicatorId, onUpdate) {
+                const dial = document.getElementById(dialId);
+                const indicator = document.getElementById(indicatorId);
+                let dragging = false;
+                let startY = 0;
+                let val = parseFloat(dial.dataset.value);
+
+                function renderDial() {
+                    const deg = -135 + val * 270;
+                    indicator.style.transform = `rotate(${deg}deg) translateY(-12px)`;
+                    onUpdate(val);
+                }
+                renderDial();
+
+                const startDrag = (y) => { dragging = true; startY = y; };
+                const moveDrag = (y) => {
+                    if (!dragging) return;
+                    const delta = (startY - y) * 0.006;
+                    startY = y;
+                    val = Math.max(0, Math.min(1, val + delta));
+                    dial.dataset.value = val.toFixed(2);
+                    renderDial();
+                };
+                const endDrag = () => { dragging = false; };
+
+                dial.addEventListener('mousedown', e => startDrag(e.clientY));
+                window.addEventListener('mousemove', e => moveDrag(e.clientY));
+                window.addEventListener('mouseup', endDrag);
+
+                dial.addEventListener('touchstart', e => {
+                    if (e.touches.length > 0) startDrag(e.touches[0].clientY);
+                }, { passive: true });
+                window.addEventListener('touchmove', e => {
+                    if (e.touches.length > 0) moveDrag(e.touches[0].clientY);
+                }, { passive: true });
+                window.addEventListener('touchend', endDrag);
+            }
+
+            setupDial('dial1', 'dial1Indicator', (v) => {
+                state.decay = 0.82 + v * 0.15;
+                document.getElementById('dial1Val').textContent = `${Math.round(v * 100)}%`;
+                if (filter) {
+                    filter.frequency.value = 350 + v * 4500;
+                }
+            });
+
+            setupDial('dial2', 'dial2Indicator', (v) => {
+                state.bpm = Math.round(75 + v * 95);
+                document.getElementById('dial2Val').textContent = `${state.bpm} BPM`;
+                document.getElementById('bpmReadout').textContent = `${state.bpm} BPM`;
+            });
+
+            // ---------------------------------------------------------
+            // 5. PATTERN SWITCHER & AUTO GLYPH SEQUENCER
+            // ---------------------------------------------------------
+            document.querySelectorAll('.pattern-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.pattern-btn').forEach(b => {
+                        b.classList.remove('bg-white', 'text-black', 'font-bold');
+                        b.classList.add('bg-zinc-800/90', 'text-zinc-300');
+                    });
+                    btn.classList.remove('bg-zinc-800/90', 'text-zinc-300');
+                    btn.classList.add('bg-white', 'text-black', 'font-bold');
+                    state.pattern = btn.dataset.pattern;
+
+                    const labels = {
+                        radial: 'MODE: RADIAL PULSE',
+                        spectrum: 'MODE: VU EQUALIZER',
+                        life: 'MODE: CELLULAR AUTOMATA'
+                    };
+                    document.getElementById('matrixModeLabel').textContent = labels[state.pattern];
+                    if (state.pattern === 'life') seedLife();
+                });
+            });
+
+            const seqBtn = document.getElementById('sequencerBtn');
+            const seqNotes = ['C4', 'G4', 'E4', 'A4', 'C5', 'G4', 'D4', 'E5'];
+            const seqGlyphs = [0, 3, 2, 4, 5, 3, 1, 7];
+
+            seqBtn.addEventListener('click', async () => {
+                if (!state.audioReady) await initAudio();
+                state.sequencerPlaying = !state.sequencerPlaying;
+                seqBtn.textContent = state.sequencerPlaying ? '■ Stop Glyph Beat' : '▶ Auto Glyph Beat';
+                seqBtn.classList.toggle('bg-white', state.sequencerPlaying);
+                seqBtn.classList.toggle('text-black', state.sequencerPlaying);
+            });
+
+            let lastStepTime = 0;
+            let lastLifeTime = 0;
+
+            function stepCellularAutomata() {
+                const next = new Uint8Array(COLS * ROWS);
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        let neighbors = 0;
+                        for (let dr = -1; dr <= 1; dr++) {
+                            for (let dc = -1; dc <= 1; dc++) {
+                                if (dr === 0 && dc === 0) continue;
+                                const rr = (r + dr + ROWS) % ROWS;
+                                const cc = (c + dc + COLS) % COLS;
+                                neighbors += lifeGrid[rr * COLS + cc];
+                            }
+                        }
+                        const idx = r * COLS + c;
+                        const alive = lifeGrid[idx] === 1;
+                        if (alive && (neighbors === 2 || neighbors === 3)) next[idx] = 1;
+                        else if (!alive && neighbors === 3) next[idx] = 1;
+                        if (next[idx]) leds[idx] = 0.95;
+                    }
+                }
+                lifeGrid.set(next);
+            }
+
+            // ---------------------------------------------------------
+            // 6. RESPONSIVE LED MATRIX RENDER LOOP
+            // ---------------------------------------------------------
+            function resizeCanvas() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+                canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Trigger welcoming Glyph ring on load
+            setTimeout(() => triggerGlyphNote('C4', 2, true), 250);
+
+            function animate(now) {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+
+                // Sequencer clock
+                const stepMs = (60 / state.bpm) * 500; // Eighth notes
+                if (state.sequencerPlaying && now - lastStepTime > stepMs) {
+                    lastStepTime = now;
+                    const idx = state.stepIndex % seqNotes.length;
+                    triggerGlyphNote(seqNotes[idx], seqGlyphs[idx], idx % 4 === 0);
+                    if (state.audioReady && bassSynth && idx % 2 === 0) {
+                        bassSynth.triggerAttackRelease('C2', '8n');
+                    }
+                    state.stepIndex++;
+                }
+
+                // Cellular automata tick
+                if (state.pattern === 'life' && now - lastLifeTime > 160) {
+                    lastLifeTime = now;
+                    stepCellularAutomata();
+                }
+
+                // Clear dark glass backplate
+                ctx.fillStyle = '#09090b';
+                ctx.fillRect(0, 0, w, h);
+
+                // Subtle PCB circuit trace lines under the LEDs
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, 0, Math.PI * 2);
+                ctx.stroke();
+
+                const padX = w * 0.07;
+                const padY = h * 0.09;
+                const cellW = (w - padX * 2) / COLS;
+                const cellH = (h - padY * 2) / ROWS;
+                const ledRadius = Math.min(cellW, cellH) * 0.31;
+
+                // Update VU Spectrum columns if active
+                if (state.pattern === 'spectrum') {
+                    for (let c = 0; c < COLS; c++) {
+                        state.spectrumBands[c] *= 0.90;
+                        const activeRows = Math.round(state.spectrumBands[c] * ROWS);
+                        for (let r = 0; r < ROWS; r++) {
+                            const rowFromBottom = ROWS - 1 - r;
+                            const idx = r * COLS + c;
+                            if (rowFromBottom < activeRows) {
+                                leds[idx] = 1.0;
+                                ledAccent[idx] = rowFromBottom > ROWS * 0.72 ? 1 : 0;
+                            }
+                        }
+                    }
+                }
+
+                // Draw each micro-LED
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        const idx = r * COLS + c;
+                        const brightness = leds[idx];
+                        const cx = padX + (c + 0.5) * cellW;
+                        const cy = padY + (r + 0.5) * cellH;
+
+                        // Unlit physical LED housing
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, ledRadius, 0, Math.PI * 2);
+                        ctx.fillStyle = '#18181b';
+                        ctx.fill();
+
+                        if (brightness > 0.03) {
+                            const isRed = ledAccent[idx] === 1;
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, ledRadius * (0.85 + brightness * 0.25), 0, Math.PI * 2);
+                            if (isRed) {
+                                ctx.fillStyle = `rgba(255, 59, 48, ${brightness})`;
+                                ctx.shadowColor = '#ff3b30';
+                            } else {
+                                ctx.fillStyle = `rgba(255, 255, 255, ${brightness})`;
+                                ctx.shadowColor = '#ffffff';
+                            }
+                            ctx.shadowBlur = brightness * 12;
+                            ctx.fill();
+                            ctx.shadowBlur = 0;
+                        }
+
+                        // Phosphor persistence decay
+                        leds[idx] *= state.decay;
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

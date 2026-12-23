@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binaural ASMR &amp; Whisper Resonance Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for binaural ear-to-ear brushing, velvet tapping & warm harmonic pads -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0e0b12; /* Deep twilight lavender-plum */
+            color: #f5eff7;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-serif-whisper {
+            font-family: 'Cormorant Garamond', serif;
+        }
+        .font-mono-soft {
+            font-family: 'Space Mono', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* Velvet Glassmorphic Panels */
+        .velvet-card {
+            background: linear-gradient(160deg, rgba(255, 240, 248, 0.06) 0%, rgba(216, 180, 254, 0.03) 100%);
+            backdrop-filter: blur(22px);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                0 24px 60px rgba(0, 0, 0, 0.65);
+        }
+        /* Soft Silk Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(244, 219, 238, 0.16);
+            height: 4px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #f5d0fe;
+            box-shadow: 0 0 14px rgba(245, 208, 254, 0.75);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        /* Gentle Breathing Halo */
+        @keyframes slowBreathe {
+            0%, 100% { transform: scale(0.95); opacity: 0.45; }
+            50% { transform: scale(1.08); opacity: 0.85; }
+        }
+        .breathe-dot {
+            animation: slowBreathe 5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-[#0e0b12]">
+
+    <!-- Top Sanctuary Header -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 z-10">
+        <div class="flex items-center gap-3.5">
+            <div class="breathe-dot w-3.5 h-3.5 rounded-full bg-fuchsia-200 shadow-[0_0_16px_#f5d0fe]"></div>
+            <div>
+                <div class="font-mono-soft text-[10px] uppercase tracking-[0.26em] text-fuchsia-200/65">
+                    3DIO BINAURAL SANCTUARY // WHISPER &amp; TACTILE FOLEY
+                </div>
+                <h1 class="font-serif-whisper text-2xl sm:text-3xl font-semibold tracking-wide text-rose-50">
+                    Velvet Whisper &amp; Binaural ASMR Studio
+                </h1>
+            </div>
+        </div>
+
+        <!-- Audio Sanctuary Activation & Auto-Whisper Toggle -->
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button id="enableAsmrBtn" class="px-4 py-2 rounded-full bg-fuchsia-200 text-zinc-950 text-xs font-semibold tracking-wide shadow-[0_0_24px_rgba(245,208,254,0.35)] hover:bg-fuchsia-100 transition">
+                ✦ Begin Binaural Session
+            </button>
+            <button id="autoWhisperBtn" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-fuchsia-100 border border-fuchsia-200/25 text-xs font-medium tracking-wide transition">
+                Auto-Whisper: OFF
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Binaural Visual & Tactile Stage -->
+    <main class="w-full max-w-6xl mx-auto my-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch flex-1">
+
+        <!-- LEFT: Ear-to-Ear Binaural Canvas & Whisper Visualizer (7 Cols) -->
+        <section class="lg:col-span-7 velvet-card rounded-[32px] border border-fuchsia-200/15 p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden min-h-[420px]">
+            <!-- Ear Channel Indicators (L / R Binaural Telemetry) -->
+            <div class="flex items-center justify-between text-[11px] font-mono-soft uppercase tracking-widest text-fuchsia-200/65 z-10">
+                <span id="leftEarLabel">L-EAR: 50%</span>
+                <span class="text-rose-200/90">HEADPHONES RECOMMENDED</span>
+                <span id="rightEarLabel">R-EAR: 50%</span>
+            </div>
+
+            <!-- Interactive Silk Wave & Ear-Brushing Canvas -->
+            <div class="relative flex-1 my-3 rounded-2xl overflow-hidden bg-[#09070c]/80 border border-white/5">
+                <canvas id="asmrCanvas" class="w-full h-full block cursor-pointer touch-none"></canvas>
+
+                <!-- Floating Live Whisper Subtitle Banner -->
+                <div class="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center">
+                    <p id="whisperSubtitle" class="font-serif-whisper italic text-2xl sm:text-4xl text-rose-100/95 drop-shadow-[0_4px_24px_rgba(245,208,254,0.45)] transition-all duration-700">
+                        “Close your eyes... breathe slowly...”
+                    </p>
+                </div>
+
+                <!-- Gentle Interaction Prompt -->
+                <div id="stagePrompt" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-fuchsia-200/20 text-[11px] tracking-wider text-fuchsia-100/80 whitespace-nowrap transition-opacity duration-700">
+                    Glide softly across left &amp; right ears to brush • Tap for wood/glass triggers
+                </div>
+            </div>
+
+            <!-- Ear-to-Ear Panning Slider (Manual Binaural Focus) -->
+            <div class="flex items-center gap-3 pt-1 z-10">
+                <span class="font-mono-soft text-[10px] uppercase text-fuchsia-200/60">LEFT EAR</span>
+                <input id="panSlider" type="range" min="-1" max="1" step="0.02" value="0" class="w-full">
+                <span class="font-mono-soft text-[10px] uppercase text-fuchsia-200/60">RIGHT EAR</span>
+            </div>
+        </section>
+
+        <!-- RIGHT: Female Whisper Phrase Deck & Tactile ASMR Triggers (5 Cols) -->
+        <section class="lg:col-span-5 velvet-card rounded-[32px] border border-fuchsia-200/15 p-5 sm:p-6 flex flex-col justify-between gap-5">
+
+            <!-- Section 1: Soft Female Whisper Trigger Phrases -->
+            <div class="flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="font-mono-soft text-[10px] uppercase tracking-widest text-fuchsia-200/75">
+                        SOFT FEMALE WHISPER TRIGGERS
+                    </span>
+                    <span id="voiceStatusBadge" class="text-[10px] font-mono-soft text-rose-300">
+                        BREATHY VOICE READY
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button data-whisper="Take a deep, slow breath... let your shoulders drop." class="whisper-phrase-btn p-3 rounded-2xl bg-white/[0.06] hover:bg-fuchsia-200/15 border border-white/10 text-left transition active:scale-[0.98]">
+                        <div class="font-serif-whisper italic text-lg text-rose-100">“Deep breath...”</div>
+                        <div class="text-[10px] text-fuchsia-200/55 mt-0.5">Slow guided exhale</div>
+                    </button>
+
+                    <button data-whisper="It's okay... you're safe, right here, right now." class="whisper-phrase-btn p-3 rounded-2xl bg-white/[0.06] hover:bg-fuchsia-200/15 border border-white/10 text-left transition active:scale-[0.98]">
+                        <div class="font-serif-whisper italic text-lg text-rose-100">“You're safe...”</div>
+                        <div class="text-[10px] text-fuchsia-200/55 mt-0.5">Warm reassurance</div>
+                    </button>
+
+                    <button data-whisper="Tingle, tingle... listen closely from left... to right..." class="whisper-phrase-btn p-3 rounded-2xl bg-white/[0.06] hover:bg-fuchsia-200/15 border border-white/10 text-left transition active:scale-[0.98]">
+                        <div class="font-serif-whisper italic text-lg text-rose-100">“Left to right...”</div>
+                        <div class="text-[10px] text-fuchsia-200/55 mt-0.5">Ear-to-ear sweep</div>
+                    </button>
+
+                    <button data-whisper="One, two, three... drifting into quiet stillness..." class="whisper-phrase-btn p-3 rounded-2xl bg-white/[0.06] hover:bg-fuchsia-200/15 border border-white/10 text-left transition active:scale-[0.98]">
+                        <div class="font-serif-whisper italic text-lg text-rose-100">“Count with me...”</div>
+                        <div class="text-[10px] text-fuchsia-200/55 mt-0.5">Sleep induction</div>
+                    </button>
+                </div>
+
+                <!-- Custom Whisper Phrase Input -->
+                <form id="customWhisperForm" class="flex gap-2 mt-1">
+                    <input id="customWhisperInput" type="text" maxlength="65" placeholder="Type words for her to whisper..."
+                        class="flex-1 px-3.5 py-2 rounded-xl bg-black/40 border border-fuchsia-200/20 text-xs text-rose-50 placeholder-fuchsia-200/35 focus:outline-none focus:border-fuchsia-200/60">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-200/20 hover:bg-fuchsia-200/30 border border-fuchsia-200/30 text-xs font-medium text-fuchsia-100 transition">
+                        Whisper
+                    </button>
+                </form>
+            </div>
+
+            <!-- Section 2: Tactile Binaural Foley Pads -->
+            <div class="border-t border-white/10 pt-4 flex flex-col gap-2.5">
+                <span class="font-mono-soft text-[10px] uppercase tracking-widest text-fuchsia-200/75">
+                    BINAURAL TACTILE TRIGGERS
+                </span>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="tapWoodBtn" class="py-3 px-2 rounded-2xl bg-amber-200/10 hover:bg-amber-200/20 border border-amber-200/20 text-center transition active:scale-95">
+                        <div class="text-base">🪵</div>
+                        <div class="text-[11px] font-medium text-amber-100 mt-1">Bamboo Tap</div>
+                    </button>
+                    <button id="brushMicBtn" class="py-3 px-2 rounded-2xl bg-fuchsia-200/10 hover:bg-fuchsia-200/20 border border-fuchsia-200/20 text-center transition active:scale-95">
+                        <div class="text-base">🖌️</div>
+                        <div class="text-[11px] font-medium text-fuchsia-100 mt-1">Mic Brush</div>
+                    </button>
+                    <button id="singingBowlBtn" class="py-3 px-2 rounded-2xl bg-sky-200/10 hover:bg-sky-200/20 border border-sky-200/20 text-center transition active:scale-95">
+                        <div class="text-base">🔮</div>
+                        <div class="text-[11px] font-medium text-sky-100 mt-1">Crystal Bowl</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Section 3: Ambient Rain & Breath Layer Sliders -->
+            <div class="border-t border-white/10 pt-4 grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex justify-between text-[10px] font-mono-soft uppercase text-fuchsia-200/70">
+                        <span>Soft Rain Bed</span>
+                        <span id="rainLevelVal">35%</span>
+                    </div>
+                    <input id="rainSlider" type="range" min="0" max="1" step="0.05" value="0.35" class="w-full">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex justify-between text-[10px] font-mono-soft uppercase text-fuchsia-200/70">
+                        <span>Whisper Breath</span>
+                        <span id="breathLevelVal">75%</span>
+                    </div>
+                    <input id="breathSlider" type="range" min="0.2" max="1" step="0.05" value="0.75" class="w-full">
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * Binaural ASMR & Female Whisper Resonance Studio
+         * -----------------------------------------------
+         * Combines a stereo-panned female-register whisper synthesis engine
+         * (blending Web Speech API soft female voice selection with Tone.js
+         * breathy formant air-noise envelopes) and interactive binaural ear
+         * brushing, bamboo tapping, and crystal singing bowls.
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('asmrCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const state = {
+                audioStarted: false,
+                autoWhisper: false,
+                pan: 0,               // -1 (Left Ear) to +1 (Right Ear)
+                rainVolume: 0.35,
+                breathIntensity: 0.75,
+                whisperEnergy: 0,     // Drives visual aurora wave amplitude
+                brushEnergy: 0,
+                selectedVoice: null
+            };
+
+            // ---------------------------------------------------------
+            // 1. FEMALE WHISPER VOICE & BREATHY FORMANT ENGINE
+            // ---------------------------------------------------------
+            function pickFemaleVoice() {
+                if (!('speechSynthesis' in window)) return null;
+                const voices = window.speechSynthesis.getVoices();
+                if (!voices.length) return null;
+
+                // Prioritize natural female English voices across macOS, iOS, Windows & Android
+                const preferredNames = [
+                    'Samantha', 'Victoria', 'Karen', 'Moira', 'Tessa',
+                    'Aria', 'Jenny', 'Zira', 'Google UK English Female',
+                    'Google US English', 'Female'
+                ];
+                for (const name of preferredNames) {
+                    const match = voices.find(v => v.name.includes(name) && v.lang.startsWith('en'));
+                    if (match) return match;
+                }
+                return voices.find(v => v.lang.startsWith('en')) || voices[0];
+            }
+
+            if ('speechSynthesis' in window) {
+                state.selectedVoice = pickFemaleVoice();
+                window.speechSynthesis.onvoiceschanged = () => {
+                    state.selectedVoice = pickFemaleVoice();
+                };
+            }
+
+            // Tone.js Binaural Nodes
+            let masterPanner = null;
+            let breathNoise = null;
+            let breathFilter = null;
+            let breathGain = null;
+            let rainNoise = null;
+            let rainGain = null;
+            let tapSynth = null;
+            let bowlSynth = null;
+
+            async function initAsmrAudio() {
+                if (state.audioStarted) return;
+                await Tone.start();
+
+                masterPanner = new Tone.Panner(state.pan).toDestination();
+                const velvetReverb = new Tone.Reverb({ decay: 3.4, wet: 0.42 }).connect(masterPanner);
+
+                // 1. Continuous Soft Midnight Rain Bed
+                const rainFilter = new Tone.Filter(950, 'lowpass').connect(velvetReverb);
+                rainGain = new Tone.Gain(state.rainVolume * 0.14).toDestination();
+                rainFilter.connect(rainGain);
+                rainNoise = new Tone.Noise('pink').connect(rainFilter).start();
+
+                // 2. Breathy Aspirated Air-Noise Layer (Simulates close-mic female whisper air)
+                breathFilter = new Tone.Filter(1850, 'bandpass').connect(velvetReverb);
+                breathFilter.Q.value = 1.8;
+                breathGain = new Tone.Gain(0).connect(breathFilter);
+                breathNoise = new Tone.Noise('pink').connect(breathGain).start();
+
+                // 3. Hollow Bamboo / Wooden Nail Tapping Synth
+                tapSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.015,
+                    octaves: 2.5,
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.05 }
+                }).connect(velvetReverb);
+                tapSynth.volume.value = -11;
+
+                // 4. Crystal Singing Bowl Harmonic Synth
+                bowlSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.45, decay: 1.8, sustain: 0.3, release: 3.2 }
+                }).connect(velvetReverb);
+                bowlSynth.volume.value = -15;
+
+                state.audioStarted = true;
+                const btn = document.getElementById('enableAsmrBtn');
+                btn.textContent = '✦ Binaural Session Active';
+                btn.classList.remove('bg-fuchsia-200');
+                btn.classList.add('bg-emerald-300');
+            }
+
+            document.getElementById('enableAsmrBtn').addEventListener('click', async () => {
+                await initAsmrAudio();
+                speakWhisper('Close your eyes... listen closely... breathe in slowly...');
+            });
+
+            // Trigger Female Whisper Speech + Synchronized Breathy Air Envelope
+            let breathEnvelopeTimer = null;
+
+            async function speakWhisper(phrase) {
+                if (!state.audioStarted) await initAsmrAudio();
+
+                const subtitleEl = document.getElementById('whisperSubtitle');
+                const statusBadge = document.getElementById('voiceStatusBadge');
+                subtitleEl.textContent = `“${phrase}”`;
+                subtitleEl.style.transform = 'scale(1.03)';
+                statusBadge.textContent = 'WHISPERING...';
+                setTimeout(() => { subtitleEl.style.transform = 'scale(1)'; }, 400);
+
+                // Modulate soft aspirated breath layer syllable-by-syllable
+                if (breathGain && breathFilter) {
+                    clearInterval(breathEnvelopeTimer);
+                    const words = phrase.split(/\s+/);
+                    let wordIdx = 0;
+
+                    const pulseSyllable = () => {
+                        if (wordIdx >= words.length) {
+                            breathGain.gain.rampTo(0, 0.35);
+                            clearInterval(breathEnvelopeTimer);
+                            statusBadge.textContent = 'BREATHY VOICE READY';
+                            return;
+                        }
+                        const w = words[wordIdx++];
+                        const hasSibilance = /[shfth]/i.test(w);
+                        breathFilter.frequency.rampTo(hasSibilance ? 2800 : 1550, 0.08);
+                        breathGain.gain.rampTo(0.16 * state.breathIntensity, 0.09);
+                        state.whisperEnergy = 0.85 * state.breathIntensity;
+
+                        setTimeout(() => {
+                            if (breathGain) breathGain.gain.rampTo(0.02 * state.breathIntensity, 0.16);
+                        }, 210);
+                    };
+
+                    pulseSyllable();
+                    breathEnvelopeTimer = setInterval(pulseSyllable, 420);
+                }
+
+                // Web Speech Synthesis configured for soft, intimate female whisper cadence
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(phrase);
+                    if (!state.selectedVoice) state.selectedVoice = pickFemaleVoice();
+                    if (state.selectedVoice) utter.voice = state.selectedVoice;
+
+                    utter.volume = 0.38; // Soft, close-mic intimacy
+                    utter.rate = 0.76;   // Slow, calming ASMR pacing
+                    utter.pitch = 1.18;  // Gentle feminine register
+                    utter.onend = () => {
+                        statusBadge.textContent = 'BREATHY VOICE READY';
+                    };
+                    window.speechSynthesis.speak(utter);
+                }
+            }
+
+            // Bind Preset Whisper Buttons
+            document.querySelectorAll('.whisper-phrase-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    speakWhisper(btn.dataset.whisper);
+                });
+            });
+
+            // Custom Whisper Form
+            document.getElementById('customWhisperForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('customWhisperInput');
+                const text = input.value.trim() || 'Relax... let every thought drift away...';
+                speakWhisper(text);
+            });
+
+            // Auto-Whisper Loop Toggle
+            let autoWhisperInterval = null;
+            const autoPhrases = [
+                'Breathe in... and let it all go...',
+                'Softly brushing away all your stress...',
+                'Listen to the gentle rain... you are completely at peace...',
+                'Left ear... right ear... drifting deeper into calm...'
+            ];
+            let autoIdx = 0;
+
+            document.getElementById('autoWhisperBtn').addEventListener('click', async (e) => {
+                if (!state.audioStarted) await initAsmrAudio();
+                state.autoWhisper = !state.autoWhisper;
+                e.target.textContent = state.autoWhisper ? 'Auto-Whisper: ON' : 'Auto-Whisper: OFF';
+                e.target.classList.toggle('bg-fuchsia-200', state.autoWhisper);
+                e.target.classList.toggle('text-zinc-950', state.autoWhisper);
+
+                if (state.autoWhisper) {
+                    // Gently alternate stereo pan left -> right during auto-whisper session
+                    const runAuto = () => {
+                        const targetPan = autoIdx % 2 === 0 ? -0.65 : 0.65;
+                        setStereoPan(targetPan);
+                        speakWhisper(autoPhrases[autoIdx % autoPhrases.length]);
+                        autoIdx++;
+                    };
+                    runAuto();
+                    autoWhisperInterval = setInterval(runAuto, 6200);
+                } else {
+                    clearInterval(autoWhisperInterval);
+                }
+            });
+
+            // ---------------------------------------------------------
+            // 2. BINAURAL TACTILE TRIGGERS (Bamboo Tap, Brush, Bowl)
+            // ---------------------------------------------------------
+            async function triggerBambooTap() {
+                if (!state.audioStarted) await initAsmrAudio();
+                const notes = ['G4', 'A4', 'C5', 'D5'];
+                const now = Tone.now();
+                // Double-tap rhythmic ASMR wood cadence
+                tapSynth.triggerAttackRelease(notes[Math.floor(Math.random() * notes.length)], '32n', now);
+                tapSynth.triggerAttackRelease(notes[Math.floor(Math.random() * notes.length)], '32n', now + 0.14);
+                state.whisperEnergy = 0.7;
+                spawnRipple(0.5 + state.pan * 0.35, 0.5);
+            }
+
+            async function triggerMicBrush(panOverride = null) {
+                if (!state.audioStarted) await initAsmrAudio();
+                if (panOverride !== null) setStereoPan(panOverride);
+                if (breathGain && breathFilter) {
+                    breathFilter.frequency.rampTo(2400, 0.05);
+                    breathGain.gain.rampTo(0.24, 0.08);
+                    setTimeout(() => {
+                        if (breathGain) breathGain.gain.rampTo(0, 0.35);
+                    }, 260);
+                }
+                state.brushEnergy = 0.9;
+            }
+
+            async function triggerCrystalBowl() {
+                if (!state.audioStarted) await initAsmrAudio();
+                bowlSynth.triggerAttackRelease(['C4', 'G4', 'E5'], '2n');
+                state.whisperEnergy = 0.95;
+                spawnRipple(0.5, 0.5);
+            }
+
+            document.getElementById('tapWoodBtn').addEventListener('click', triggerBambooTap);
+            document.getElementById('brushMicBtn').addEventListener('click', () => triggerMicBrush());
+            document.getElementById('singingBowlBtn').addEventListener('click', triggerCrystalBowl);
+
+            // ---------------------------------------------------------
+            // 3. STEREO PANNING & AMBIENT SLIDERS
+            // ---------------------------------------------------------
+            const panSlider = document.getElementById('panSlider');
+            const leftEarLabel = document.getElementById('leftEarLabel');
+            const rightEarLabel = document.getElementById('rightEarLabel');
+
+            function setStereoPan(val) {
+                state.pan = Math.max(-1, Math.min(1, val));
+                panSlider.value = state.pan.toFixed(2);
+                const rightPct = Math.round(((state.pan + 1) * 0.5) * 100);
+                const leftPct = 100 - rightPct;
+                leftEarLabel.textContent = `L-EAR: ${leftPct}%`;
+                rightEarLabel.textContent = `R-EAR: ${rightPct}%`;
+                if (masterPanner) {
+                    masterPanner.pan.rampTo(state.pan, 0.08);
+                }
+            }
+
+            panSlider.addEventListener('input', (e) => setStereoPan(parseFloat(e.target.value)));
+
+            document.getElementById('rainSlider').addEventListener('input', (e) => {
+                state.rainVolume = parseFloat(e.target.value);
+                document.getElementById('rainLevelVal').textContent = `${Math.round(state.rainVolume * 100)}%`;
+                if (rainGain) rainGain.gain.rampTo(state.rainVolume * 0.14, 0.1);
+            });
+
+            document.getElementById('breathSlider').addEventListener('input', (e) => {
+                state.breathIntensity = parseFloat(e.target.value);
+                document.getElementById('breathLevelVal').textContent = `${Math.round(state.breathIntensity * 100)}%`;
+            });
+
+            // ---------------------------------------------------------
+            // 4. INTERACTIVE EAR-TO-EAR BRUSHING CANVAS
+            // ---------------------------------------------------------
+            let width = 0;
+            let height = 0;
+            let ripples = [];
+            let brushParticles = [];
+
+            function spawnRipple(normX, normY) {
+                ripples.push({
+                    x: normX * width,
+                    y: normY * height,
+                    r: 8,
+                    alpha: 0.75
+                });
+            }
+
+            function handleCanvasGlide(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+                document.getElementById('stagePrompt').style.opacity = '0';
+
+                // Map horizontal cursor position directly to Left/Right Ear stereo pan
+                const panVal = nx * 2 - 1;
+                setStereoPan(panVal);
+
+                // Emit soft glowing silk brush particles
+                for (let i = 0; i < 3; i++) {
+                    brushParticles.push({
+                        x: nx * width + (Math.random() - 0.5) * 18,
+                        y: ny * height + (Math.random() - 0.5) * 18,
+                        vx: (Math.random() - 0.5) * 0.6,
+                        vy: -0.3 - Math.random() * 0.6,
+                        size: 2 + Math.random() * 3,
+                        alpha: 0.8
+                    });
+                }
+
+                // Trigger soft mic-brushing audio texture while gliding
+                if (state.audioStarted && breathGain && breathFilter) {
+                    breathFilter.frequency.rampTo(1600 + ny * 1400, 0.06);
+                    breathGain.gain.rampTo(0.14 * state.breathIntensity, 0.06);
+                    state.brushEnergy = 0.65;
+                }
+            }
+
+            let isGliding = false;
+            canvas.addEventListener('mousedown', (e) => {
+                isGliding = true;
+                handleCanvasGlide(e.clientX, e.clientY);
+                triggerBambooTap();
+            });
+            canvas.addEventListener('mousemove', (e) => {
+                if (isGliding || e.buttons === 0) {
+                    // Gentle hover brushing
+                    const rect = canvas.getBoundingClientRect();
+                    const nx = (e.clientX - rect.left) / rect.width;
+                    const ny = (e.clientY - rect.top) / rect.height;
+                    if (isGliding) {
+                        handleCanvasGlide(e.clientX, e.clientY);
+                    } else {
+                        brushParticles.push({
+                            x: nx * width,
+                            y: ny * height,
+                            vx: (Math.random() - 0.5) * 0.4,
+                            vy: -0.25,
+                            size: 2,
+                            alpha: 0.45
+                        });
+                    }
+                }
+            });
+            window.addEventListener('mouseup', () => {
+                if (isGliding && breathGain) breathGain.gain.rampTo(0, 0.25);
+                isGliding = false;
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                isGliding = true;
+                if (e.touches.length > 0) handleCanvasGlide(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) handleCanvasGlide(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchend', () => {
+                isGliding = false;
+                if (breathGain) breathGain.gain.rampTo(0, 0.25);
+            });
+
+            // ---------------------------------------------------------
+            // 5. RESPONSIVE SILK AURORA WAVE RENDER LOOP
+            // ---------------------------------------------------------
+            function resize() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = Math.max(1, Math.floor(rect.width));
+                height = Math.max(1, Math.floor(rect.height));
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            let startTime = performance.now();
+
+            function animate(now) {
+                const t = (now - startTime) * 0.001;
+
+                // Soft twilight trail clear
+                ctx.fillStyle = 'rgba(9, 7, 12, 0.24)';
+                ctx.fillRect(0, 0, width, height);
+
+                // Draw Binaural Ear Focus Halo (Shifts Left <-> Right with stereo pan)
+                const focusX = width * (0.5 + state.pan * 0.36);
+                const focusY = height * 0.5;
+                const haloRadius = Math.min(width, height) * (0.28 + state.whisperEnergy * 0.14);
+
+                const haloGrad = ctx.createRadialGradient(focusX, focusY, 10, focusX, focusY, haloRadius);
+                haloGrad.addColorStop(0, `rgba(245, 208, 254, ${0.18 + state.whisperEnergy * 0.22})`);
+                haloGrad.addColorStop(0.6, `rgba(192, 132, 252, ${0.07 + state.brushEnergy * 0.1})`);
+                haloGrad.addColorStop(1, 'rgba(9, 7, 12, 0)');
+                ctx.fillStyle = haloGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Render 5 Layered Velvet Silk Resonance Ribbons
+                const totalEnergy = 0.15 + state.whisperEnergy * 0.85 + state.brushEnergy * 0.55;
+                for (let layer = 0; layer < 5; layer++) {
+                    ctx.beginPath();
+                    const baseY = height * 0.5;
+                    const freq = 0.006 + layer * 0.0018;
+                    const phase = t * (0.9 + layer * 0.22) + layer * 1.1;
+
+                    for (let x = 0; x <= width; x += 6) {
+                        const normX = x / width;
+                        // Window envelope peaks around current stereo pan focus
+                        const distFromFocus = Math.abs(normX - (0.5 + state.pan * 0.36));
+                        const spatialEnvelope = Math.exp(-distFromFocus * distFromFocus * 5.5);
+
+                        const wave =
+                            Math.sin(x * freq + phase) * 28 * totalEnergy * spatialEnvelope +
+                            Math.cos(x * freq * 1.9 - phase * 0.7) * 12 * totalEnergy;
+
+                        const y = baseY + wave;
+                        if (x === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+
+                    ctx.strokeStyle = layer % 2 === 0
+                        ? `rgba(245, 208, 254, ${0.22 + state.whisperEnergy * 0.35})`
+                        : `rgba(253, 186, 116, ${0.14 + state.brushEnergy * 0.28})`;
+                    ctx.lineWidth = 1.6;
+                    ctx.stroke();
+                }
+
+                // Expanding Tactile Ripples
+                for (let i = ripples.length - 1; i >= 0; i--) {
+                    const rp = ripples[i];
+                    rp.r += 2.2;
+                    rp.alpha *= 0.96;
+                    if (rp.alpha < 0.02) {
+                        ripples.splice(i, 1);
+                        continue;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(245, 208, 254, ${rp.alpha})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                }
+
+                // Floating Velvet Brush Sparkles
+                for (let i = brushParticles.length - 1; i >= 0; i--) {
+                    const p = brushParticles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.alpha *= 0.95;
+                    if (p.alpha < 0.03) {
+                        brushParticles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(250, 232, 255, ${p.alpha})`;
+                    ctx.fill();
+                }
+
+                state.whisperEnergy *= 0.94;
+                state.brushEnergy *= 0.92;
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

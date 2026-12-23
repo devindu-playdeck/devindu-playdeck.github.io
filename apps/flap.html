@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Braun Mechanical Split-Flap &amp; Analog Gauge Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural mechanical relay clicks, split-flap clacks & spring ticks -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700;800&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #dcd9d0; /* Dieter Rams warm stone grey */
+            color: #1c1c1a;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-mono-rams {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        /* Dieter Rams / Braun Anodized Aluminum & Matte ABS Chassis */
+        .braun-chassis {
+            background: linear-gradient(180deg, #eae7df 0%, #dfdcd2 100%);
+            box-shadow:
+                inset 0 2px 0 rgba(255, 255, 255, 0.85),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.12),
+                0 28px 65px rgba(28, 28, 26, 0.28);
+        }
+
+        .recessed-bay {
+            background: #181817;
+            box-shadow:
+                inset 0 4px 14px rgba(0, 0, 0, 0.85),
+                0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        /* Precision Speaker Perforation Grille */
+        .rams-grille {
+            background-image: radial-gradient(#262624 1.6px, transparent 1.6px);
+            background-size: 7px 7px;
+        }
+
+        /* Split-Flap Mechanical Tile 3D Perspective */
+        .flap-unit {
+            perspective: 700px;
+            background: #111110;
+            box-shadow:
+                inset 0 2px 6px rgba(0, 0, 0, 0.9),
+                0 2px 0 rgba(255, 255, 255, 0.12);
+        }
+        .flap-half {
+            background: linear-gradient(180deg, #252523 0%, #1b1b19 100%);
+            color: #f6f4ee;
+            backface-visibility: hidden;
+        }
+        .flap-half-bottom {
+            background: linear-gradient(180deg, #171715 0%, #21211f 100%);
+            color: #eae7df;
+        }
+        @keyframes flapDropTop {
+            0% { transform: rotateX(0deg); filter: brightness(1); }
+            100% { transform: rotateX(-90deg); filter: brightness(0.45); }
+        }
+        @keyframes flapDropBottom {
+            0% { transform: rotateX(90deg); filter: brightness(0.5); }
+            100% { transform: rotateX(0deg); filter: brightness(1); }
+        }
+        .anim-flap-top {
+            transform-origin: bottom center;
+            animation: flapDropTop 0.065s ease-in forwards;
+        }
+        .anim-flap-bottom {
+            transform-origin: top center;
+            animation: flapDropBottom 0.065s ease-out forwards;
+        }
+
+        /* Tactile Braun Pushbutton Switch */
+        .rams-btn {
+            transition: transform 0.07s ease, box-shadow 0.07s ease;
+            box-shadow:
+                0 4px 0 #8b887e,
+                0 7px 12px rgba(0, 0, 0, 0.22),
+                inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        }
+        .rams-btn:active {
+            transform: translateY(3px);
+            box-shadow:
+                0 1px 0 #8b887e,
+                0 2px 4px rgba(0, 0, 0, 0.25),
+                inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .rams-btn-orange {
+            box-shadow:
+                0 4px 0 #a33308,
+                0 7px 14px rgba(235, 84, 24, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+        .rams-btn-orange:active {
+            transform: translateY(3px);
+            box-shadow:
+                0 1px 0 #a33308,
+                0 2px 5px rgba(235, 84, 24, 0.4);
+        }
+
+        /* Continuous Rotary Jog Wheel */
+        .jog-wheel {
+            background: radial-gradient(circle at 35% 30%, #f5f3ed 0%, #d6d3c9 70%, #b8b4a8 100%);
+            box-shadow:
+                0 12px 24px rgba(0, 0, 0, 0.28),
+                inset 0 2px 3px rgba(255, 255, 255, 0.9),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.2);
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-[#dcd9d0]">
+
+    <!-- Top Architectural Model Header -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 mb-5">
+        <div class="flex items-center gap-3.5">
+            <!-- Signature Braun Orange Pilot Lamp -->
+            <div id="pilotLamp" class="w-3.5 h-3.5 rounded-full bg-[#eb5418] shadow-[0_0_12px_rgba(235,84,24,0.85)]"></div>
+            <div>
+                <div class="font-mono-rams text-[10px] uppercase tracking-[0.24em] text-stone-500">
+                    BRAUN / SOLARI UDINE // KINETIC INSTRUMENT T-1000
+                </div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-900">
+                    Mechanical Split-Flap &amp; Analog Meter Lab
+                </h1>
+            </div>
+        </div>
+
+        <!-- Mechanical Sound & Preset Triggers -->
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button id="soundToggleBtn" class="rams-btn px-4 py-2 rounded-full bg-stone-800 text-[#f6f4ee] text-xs font-mono-rams font-bold uppercase tracking-wider">
+                ● Mechanical Audio: OFF
+            </button>
+            <button id="scrambleBtn" class="rams-btn rams-btn-orange px-4 py-2 rounded-full bg-[#eb5418] text-white text-xs font-mono-rams font-bold uppercase tracking-wider">
+                ↻ Cascade Flip
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Dieter Rams Industrial Chassis -->
+    <main class="w-full max-w-6xl mx-auto braun-chassis rounded-[28px] border border-stone-400/60 p-5 sm:p-8 flex flex-col gap-6 sm:gap-8">
+
+        <!-- TOP SECTION: 10-Character Solari Split-Flap Departure Board -->
+        <section class="flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-rams uppercase tracking-widest text-stone-600">
+                <span>SPLIT-FLAP DISPLAY [10-CELL ELECTROMECHANICAL]</span>
+                <span id="flapStatus" class="text-[#eb5418] font-bold">READY • CLICK ANY FLAP TO STEP</span>
+            </div>
+
+            <!-- Recessed Matte Black Split-Flap Housing -->
+            <div class="recessed-bay rounded-2xl p-3.5 sm:p-5 border border-stone-700">
+                <div id="flapBoard" class="grid grid-cols-5 sm:grid-cols-10 gap-2 sm:gap-2.5">
+                    <!-- 10 Split-Flap modules injected via JS -->
+                </div>
+            </div>
+
+            <!-- Quick Message Presets & Custom Input -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button data-word="TOKYO 0845" class="preset-word-btn rams-btn px-3 py-1.5 rounded-lg bg-[#e6e3da] text-stone-800 text-xs font-mono-rams font-bold">
+                        TOKYO 0845
+                    </button>
+                    <button data-word="LESS+BETTR" class="preset-word-btn rams-btn px-3 py-1.5 rounded-lg bg-[#e6e3da] text-stone-800 text-xs font-mono-rams font-bold">
+                        LESS+BETTR
+                    </button>
+                    <button data-word="ERROR  404" class="preset-word-btn rams-btn px-3 py-1.5 rounded-lg bg-[#e6e3da] text-stone-800 text-xs font-mono-rams font-bold">
+                        ERROR 404
+                    </button>
+                    <button id="liveClockBtn" class="rams-btn px-3 py-1.5 rounded-lg bg-stone-300 text-stone-900 text-xs font-mono-rams font-bold">
+                        ⏱ Live Clock
+                    </button>
+                </div>
+
+                <!-- Custom 10-Char Input -->
+                <form id="customWordForm" class="flex items-center gap-2 w-full sm:w-auto">
+                    <input id="customWordInput" type="text" maxlength="10" placeholder="TYPE 10 CHARS..."
+                        class="flex-1 sm:w-44 px-3 py-1.5 rounded-lg bg-white/90 border border-stone-400 text-xs font-mono-rams font-bold uppercase tracking-wider text-stone-900 focus:outline-none focus:border-[#eb5418]">
+                    <button type="submit" class="rams-btn px-3.5 py-1.5 rounded-lg bg-stone-800 text-white text-xs font-mono-rams font-bold uppercase">
+                        Send
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- BOTTOM SECTION: Spring-Damped Analog VU Gauges + Rotary Click-Wheel + Speaker Grille -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+            <!-- LEFT: Dual Analog Spring-Needle Gauges (7 Cols) -->
+            <div class="lg:col-span-7 flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between text-[11px] font-mono-rams uppercase tracking-widest text-stone-600">
+                    <span>D'ARSONVAL GALVANOMETERS [SPRING-MASS PHYSICS]</span>
+                    <span>TAP METER TO FLICK NEEDLE</span>
+                </div>
+
+                <div class="recessed-bay rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                    <!-- Gauge 1: Velocity / Impulse Meter -->
+                    <div id="gauge1Box" class="relative rounded-xl bg-[#f5f2e9] border-2 border-stone-700 overflow-hidden aspect-[16/10] cursor-pointer shadow-inner">
+                        <canvas id="gaugeCanvas1" class="w-full h-full block"></canvas>
+                    </div>
+
+                    <!-- Gauge 2: Harmonic Tension / RPM Meter -->
+                    <div id="gauge2Box" class="relative rounded-xl bg-[#f5f2e9] border-2 border-stone-700 overflow-hidden aspect-[16/10] cursor-pointer shadow-inner">
+                        <canvas id="gaugeCanvas2" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Tactile Rotary Click-Wheel & Braun Speaker Grille (5 Cols) -->
+            <div class="lg:col-span-5 flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between text-[11px] font-mono-rams uppercase tracking-widest text-stone-600">
+                    <span>ROTARY DIAL &amp; ACOUSTIC VENT</span>
+                    <span id="dialDegReadout" class="font-bold text-stone-800">000°</span>
+                </div>
+
+                <div class="rounded-2xl bg-[#d3cfc3] border border-stone-400/80 p-5 flex items-center justify-between gap-5 flex-1 shadow-inner">
+                    <!-- Tactile Indented Rotary Click-Wheel -->
+                    <div class="flex flex-col items-center gap-2.5">
+                        <div id="jogWheel" class="jog-wheel relative w-28 h-28 sm:w-32 sm:h-32 rounded-full border border-stone-400 flex items-center justify-center cursor-grab active:cursor-grabbing">
+                            <!-- Outer Tick Ring -->
+                            <div class="absolute inset-2 rounded-full border border-dashed border-stone-400/80 pointer-events-none"></div>
+                            <!-- Rotating Finger Dimple -->
+                            <div id="jogRotor" class="w-full h-full relative flex items-center justify-center pointer-events-none">
+                                <div class="absolute top-3 w-4 h-4 rounded-full bg-[#eb5418] shadow-inner border border-black/20"></div>
+                                <div class="w-10 h-10 rounded-full bg-stone-300/80 border border-stone-400/70 shadow-sm"></div>
+                            </div>
+                        </div>
+                        <span class="font-mono-rams text-[10px] uppercase tracking-wider text-stone-600 text-center">
+                            Drag Wheel to Scrub
+                        </span>
+                    </div>
+
+                    <!-- Dieter Rams Signature Acoustic Perforated Grille & Toggle Switches -->
+                    <div class="flex-1 h-full flex flex-col justify-between gap-3">
+                        <div class="rams-grille flex-1 min-h-[84px] rounded-xl border border-stone-400/60 opacity-85"></div>
+
+                        <!-- Physical Rocker / Impulse Buttons -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="impulseBtn" class="rams-btn py-2 px-2.5 rounded-lg bg-[#f5f2e9] text-stone-900 text-[11px] font-mono-rams font-bold uppercase">
+                                Pulse 100%
+                            </button>
+                            <button id="zeroBtn" class="rams-btn py-2 px-2.5 rounded-lg bg-stone-700 text-white text-[11px] font-mono-rams font-bold uppercase">
+                                Zero Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        window.onload = function () {
+            /* =========================================================
+               1. PROCEDURAL MECHANICAL AUDIO ENGINE (Tone.js)
+               ========================================================= */
+            let audioEnabled = false;
+            let flapNoise = null;
+            let flapFilter = null;
+            let clickSynth = null;
+            let lastSoundTime = 0;
+
+            async function enableAudio() {
+                if (audioEnabled) return;
+                await Tone.start();
+
+                // Filtered woody/plastic impulse for split-flap clack
+                flapFilter = new Tone.Filter(1450, 'bandpass').toDestination();
+                flapFilter.Q.value = 2.4;
+
+                flapNoise = new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.001, decay: 0.022, sustain: 0, release: 0.01 }
+                }).connect(flapFilter);
+                flapNoise.volume.value = -10;
+
+                // Crisp metallic escapement tick for rotary click-wheel
+                clickSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.008,
+                    octaves: 2,
+                    envelope: { attack: 0.001, decay: 0.025, sustain: 0, release: 0.01 }
+                }).toDestination();
+                clickSynth.volume.value = -14;
+
+                audioEnabled = true;
+                const btn = document.getElementById('soundToggleBtn');
+                btn.textContent = '● Mechanical Audio: ON';
+                btn.classList.remove('bg-stone-800');
+                btn.classList.add('bg-[#eb5418]');
+            }
+
+            function playFlapClack(pitchShift = 0) {
+                if (!audioEnabled || !flapNoise) return;
+                const now = performance.now();
+                if (now - lastSoundTime < 18) return; // Prevent audio clipping during rapid cascades
+                lastSoundTime = now;
+                flapFilter.frequency.value = 1250 + pitchShift * 45 + Math.random() * 220;
+                flapNoise.triggerAttackRelease('32n');
+            }
+
+            function playWheelTick() {
+                if (!audioEnabled || !clickSynth) return;
+                clickSynth.triggerAttackRelease('G5', '64n');
+            }
+
+            document.getElementById('soundToggleBtn').addEventListener('click', enableAudio);
+
+            /* =========================================================
+               2. SOLARI SPLIT-FLAP MECHANICAL BOARD (10 Cells)
+               ========================================================= */
+            const CHARSET = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:+-.!';
+            const NUM_FLAPS = 10;
+            const flapBoard = document.getElementById('flapBoard');
+            const flapStatus = document.getElementById('flapStatus');
+            const flaps = [];
+            let liveClockTimer = null;
+
+            function createFlapCell(index) {
+                const cell = document.createElement('div');
+                cell.className = 'flap-unit relative h-16 sm:h-24 rounded-xl overflow-hidden cursor-pointer select-none border border-stone-800';
+                cell.innerHTML = `
+                    <!-- Static Top Half (Shows Target/Next Character) -->
+                    <div class="flap-half absolute inset-x-0 top-0 h-1/2 overflow-hidden flex items-end justify-center border-b border-black/80">
+                        <span class="top-next-char font-mono-rams font-bold text-3xl sm:text-5xl leading-none translate-y-1/2"> </span>
+                    </div>
+                    <!-- Static Bottom Half (Shows Current Character until bottom flap lands) -->
+                    <div class="flap-half flap-half-bottom absolute inset-x-0 bottom-0 h-1/2 overflow-hidden flex items-start justify-center">
+                        <span class="bot-curr-char font-mono-rams font-bold text-3xl sm:text-5xl leading-none -translate-y-1/2"> </span>
+                    </div>
+                    <!-- Animated Hinged Top Flap -->
+                    <div class="anim-top flap-half hidden absolute inset-x-0 top-0 h-1/2 overflow-hidden flex items-end justify-center border-b border-black/80 z-10">
+                        <span class="anim-top-char font-mono-rams font-bold text-3xl sm:text-5xl leading-none translate-y-1/2"> </span>
+                    </div>
+                    <!-- Animated Hinged Bottom Flap -->
+                    <div class="anim-bot flap-half flap-half-bottom hidden absolute inset-x-0 bottom-0 h-1/2 overflow-hidden flex items-start justify-center z-20">
+                        <span class="anim-bot-char font-mono-rams font-bold text-3xl sm:text-5xl leading-none -translate-y-1/2"> </span>
+                    </div>
+                    <!-- Center Split Hinge Pin & Shadow Line -->
+                    <div class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-black/90 z-30 flex justify-between items-center px-0.5">
+                        <span class="w-1 h-2 bg-stone-600 rounded-xs"></span>
+                        <span class="w-1 h-2 bg-stone-600 rounded-xs"></span>
+                    </div>
+                `;
+
+                const flapObj = {
+                    el: cell,
+                    currentIdx: 0,
+                    targetIdx: 0,
+                    isFlipping: false,
+                    topNextSpan: cell.querySelector('.top-next-char'),
+                    botCurrSpan: cell.querySelector('.bot-curr-char'),
+                    animTop: cell.querySelector('.anim-top'),
+                    animTopSpan: cell.querySelector('.anim-top-char'),
+                    animBot: cell.querySelector('.anim-bot'),
+                    animBotSpan: cell.querySelector('.anim-bot-char')
+                };
+
+                // Clicking an individual flap advances it mechanically by 1 step
+                cell.addEventListener('click', () => {
+                    stopLiveClock();
+                    flapObj.targetIdx = (flapObj.targetIdx + 1) % CHARSET.length;
+                    stepFlap(flapObj, index);
+                    kickGauges(0.22);
+                });
+
+                flapBoard.appendChild(cell);
+                flaps.push(flapObj);
+            }
+
+            for (let i = 0; i < NUM_FLAPS; i++) {
+                createFlapCell(i);
+            }
+
+            function stepFlap(flap, colIndex) {
+                if (flap.isFlipping || flap.currentIdx === flap.targetIdx) return;
+                flap.isFlipping = true;
+
+                const currChar = CHARSET[flap.currentIdx];
+                const nextIdx = (flap.currentIdx + 1) % CHARSET.length;
+                const nextChar = CHARSET[nextIdx];
+
+                flap.topNextSpan.textContent = nextChar;
+                flap.botCurrSpan.textContent = currChar;
+                flap.animTopSpan.textContent = currChar;
+                flap.animBotSpan.textContent = nextChar;
+
+                // Stage 1: Top half drops 90deg
+                flap.animTop.classList.remove('hidden', 'anim-flap-top');
+                void flap.animTop.offsetWidth; // Force reflow
+                flap.animTop.classList.add('anim-flap-top');
+
+                playFlapClack(colIndex);
+
+                setTimeout(() => {
+                    flap.animTop.classList.add('hidden');
+                    // Stage 2: Bottom half unfolds 90deg -> 0deg
+                    flap.animBot.classList.remove('hidden', 'anim-flap-bottom');
+                    void flap.animBot.offsetWidth;
+                    flap.animBot.classList.add('anim-flap-bottom');
+
+                    setTimeout(() => {
+                        flap.animBot.classList.add('hidden');
+                        flap.currentIdx = nextIdx;
+                        flap.botCurrSpan.textContent = nextChar;
+                        flap.topNextSpan.textContent = nextChar;
+                        flap.isFlipping = false;
+
+                        if (flap.currentIdx !== flap.targetIdx) {
+                            stepFlap(flap, colIndex);
+                        } else {
+                            checkBoardSettled();
+                        }
+                    }, 58);
+                }, 58);
+            }
+
+            function checkBoardSettled() {
+                const anyMoving = flaps.some(f => f.currentIdx !== f.targetIdx);
+                if (!anyMoving) {
+                    flapStatus.textContent = 'LOCKED • ALIGNED';
+                }
+            }
+
+            function setBoardWord(word, staggerMs = 45) {
+                const padded = word.toUpperCase().padEnd(NUM_FLAPS, ' ').slice(0, NUM_FLAPS);
+                flapStatus.textContent = 'CYCLING SOLARI DRUMS...';
+
+                padded.split('').forEach((ch, idx) => {
+                    let charIdx = CHARSET.indexOf(ch);
+                    if (charIdx === -1) charIdx = 0;
+                    setTimeout(() => {
+                        flaps[idx].targetIdx = charIdx;
+                        stepFlap(flaps[idx], idx);
+                        kickGauges(0.18);
+                    }, idx * staggerMs);
+                });
+            }
+
+            function stopLiveClock() {
+                if (liveClockTimer) {
+                    clearInterval(liveClockTimer);
+                    liveClockTimer = null;
+                }
+            }
+
+            // Preset Word Buttons
+            document.querySelectorAll('.preset-word-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    stopLiveClock();
+                    setBoardWord(btn.dataset.word);
+                });
+            });
+
+            // Custom Word Form
+            document.getElementById('customWordForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                stopLiveClock();
+                const val = document.getElementById('customWordInput').value || 'BRAUN 1968';
+                setBoardWord(val);
+            });
+
+            // Scramble Cascade Button
+            document.getElementById('scrambleBtn').addEventListener('click', () => {
+                stopLiveClock();
+                flapStatus.textContent = 'FULL DRUM CASCADE...';
+                flaps.forEach((f, idx) => {
+                    setTimeout(() => {
+                        // Force at least 8 steps of mechanical tumbling
+                        f.currentIdx = (f.currentIdx + 1) % CHARSET.length;
+                        f.targetIdx = (f.currentIdx + 8 + Math.floor(Math.random() * 14)) % CHARSET.length;
+                        stepFlap(f, idx);
+                    }, idx * 35);
+                });
+                kickGauges(0.95);
+            });
+
+            // Live Clock Mode
+            document.getElementById('liveClockBtn').addEventListener('click', () => {
+                stopLiveClock();
+                const updateClock = () => {
+                    const now = new Date();
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    const ss = String(now.getSeconds()).padStart(2, '0');
+                    setBoardWord(` ${hh}:${mm}:${ss} `, 20);
+                };
+                updateClock();
+                liveClockTimer = setInterval(updateClock, 1000);
+            });
+
+            // Initial welcoming flip on page load
+            setTimeout(() => setBoardWord('BRAUN 1968', 55), 250);
+
+            /* =========================================================
+               3. SPRING-DAMPED ANALOG VU / GALVANOMETER GAUGES
+               ========================================================= */
+            const g1Canvas = document.getElementById('gaugeCanvas1');
+            const g2Canvas = document.getElementById('gaugeCanvas2');
+            const g1Ctx = g1Canvas.getContext('2d');
+            const g2Ctx = g2Canvas.getContext('2d');
+
+            const gauges = [
+                {
+                    ctx: g1Ctx,
+                    canvas: g1Canvas,
+                    label: 'IMPULSE VU',
+                    unit: 'dB',
+                    value: 0.15,
+                    target: 0.15,
+                    vel: 0,
+                    stiffness: 0.085,
+                    damping: 0.80
+                },
+                {
+                    ctx: g2Ctx,
+                    canvas: g2Canvas,
+                    label: 'TENSION',
+                    unit: 'kHz',
+                    value: 0.25,
+                    target: 0.25,
+                    vel: 0,
+                    stiffness: 0.065,
+                    damping: 0.84
+                }
+            ];
+
+            function kickGauges(amount) {
+                gauges[0].vel += amount * (0.22 + Math.random() * 0.14);
+                gauges[1].vel += amount * (0.16 + Math.random() * 0.12);
+            }
+
+            // Clicking either meter flicks its needle physically
+            document.getElementById('gauge1Box').addEventListener('click', () => {
+                gauges[0].vel += 0.34;
+                playWheelTick();
+            });
+            document.getElementById('gauge2Box').addEventListener('click', () => {
+                gauges[1].vel += 0.34;
+                playWheelTick();
+            });
+
+            document.getElementById('impulseBtn').addEventListener('click', () => {
+                gauges[0].target = 0.92;
+                gauges[1].target = 0.88;
+                gauges[0].vel += 0.15;
+                gauges[1].vel += 0.15;
+                playFlapClack(4);
+                setTimeout(() => {
+                    gauges[0].target = 0.18;
+                    gauges[1].target = 0.24;
+                }, 650);
+            });
+
+            document.getElementById('zeroBtn').addEventListener('click', () => {
+                stopLiveClock();
+                gauges[0].target = 0.0;
+                gauges[1].target = 0.0;
+                setBoardWord('          ', 25);
+            });
+
+            function resizeGauges() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                gauges.forEach(g => {
+                    const rect = g.canvas.parentElement.getBoundingClientRect();
+                    g.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+                    g.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+                    g.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                });
+            }
+            window.addEventListener('resize', resizeGauges);
+            resizeGauges();
+
+            function drawAnalogGauge(g) {
+                const rect = g.canvas.parentElement.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                const ctx = g.ctx;
+
+                // Spring-damper physics step (authentic analog needle overshoot & bounce)
+                const force = (g.target - g.value) * g.stiffness;
+                g.vel = (g.vel + force) * g.damping;
+                g.value += g.vel;
+
+                // Mechanical end-stop pins at -0.05 and 1.08
+                if (g.value < -0.05) { g.value = -0.05; g.vel *= -0.45; }
+                if (g.value > 1.08) { g.value = 1.08; g.vel *= -0.45; }
+
+                // Warm cream Dieter Rams dial face
+                ctx.fillStyle = '#f5f2e9';
+                ctx.fillRect(0, 0, w, h);
+
+                const pivotX = w * 0.5;
+                const pivotY = h * 0.92;
+                const radius = Math.min(w * 0.44, h * 0.72);
+                const startAngle = -Math.PI * 0.78;
+                const endAngle = -Math.PI * 0.22;
+
+                // Red overload arc zone (top 25% of scale)
+                const redStart = startAngle + (endAngle - startAngle) * 0.74;
+                ctx.beginPath();
+                ctx.arc(pivotX, pivotY, radius, redStart, endAngle);
+                ctx.strokeStyle = '#eb5418';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // Precision Scale Ticks
+                const totalTicks = 20;
+                for (let i = 0; i <= totalTicks; i++) {
+                    const t = i / totalTicks;
+                    const ang = startAngle + t * (endAngle - startAngle);
+                    const isMajor = i % 5 === 0;
+                    const innerR = radius - (isMajor ? 13 : 7);
+                    const outerR = radius + 2;
+
+                    ctx.beginPath();
+                    ctx.moveTo(pivotX + Math.cos(ang) * innerR, pivotY + Math.sin(ang) * innerR);
+                    ctx.lineTo(pivotX + Math.cos(ang) * outerR, pivotY + Math.sin(ang) * outerR);
+                    ctx.strokeStyle = t >= 0.74 ? '#eb5418' : '#1c1c1a';
+                    ctx.lineWidth = isMajor ? 2 : 1;
+                    ctx.stroke();
+                }
+
+                // Dial Typography
+                ctx.fillStyle = '#1c1c1a';
+                ctx.font = '700 10px "IBM Plex Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(g.label, pivotX, h * 0.54);
+
+                ctx.fillStyle = '#78716c';
+                ctx.font = '500 9px "IBM Plex Mono", monospace';
+                ctx.fillText(`${Math.max(0, Math.round(g.value * 100))} ${g.unit}`, pivotX, h * 0.66);
+
+                // Razor-sharp Braun Orange Needle with subtle drop shadow
+                const needleAngle = startAngle + g.value * (endAngle - startAngle);
+                const tipX = pivotX + Math.cos(needleAngle) * (radius + 4);
+                const tipY = pivotY + Math.sin(needleAngle) * (radius + 4);
+
+                ctx.save();
+                ctx.shadowColor = 'rgba(0,0,0,0.22)';
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetY = 3;
+
+                ctx.beginPath();
+                ctx.moveTo(pivotX, pivotY);
+                ctx.lineTo(tipX, tipY);
+                ctx.strokeStyle = '#eb5418';
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+                ctx.restore();
+
+                // Brushed brass/black center pivot cap
+                ctx.beginPath();
+                ctx.arc(pivotX, pivotY, 8, 0, Math.PI * 2);
+                ctx.fillStyle = '#1c1c1a';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(pivotX, pivotY, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#d6d3c9';
+                ctx.fill();
+            }
+
+            /* =========================================================
+               4. TACTILE ROTARY CLICK-WHEEL (Angular Drag Physics)
+               ========================================================= */
+            const jogWheel = document.getElementById('jogWheel');
+            const jogRotor = document.getElementById('jogRotor');
+            const dialDegReadout = document.getElementById('dialDegReadout');
+
+            let wheelDragging = false;
+            let lastAngle = 0;
+            let cumulativeDeg = 0;
+            let lastDetentStep = 0;
+
+            function getPointerAngle(clientX, clientY) {
+                const rect = jogWheel.getBoundingClientRect();
+                const cx = rect.left + rect.width * 0.5;
+                const cy = rect.top + rect.height * 0.5;
+                return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+            }
+
+            function startWheel(clientX, clientY) {
+                wheelDragging = true;
+                lastAngle = getPointerAngle(clientX, clientY);
+            }
+
+            function moveWheel(clientX, clientY) {
+                if (!wheelDragging) return;
+                const currentAngle = getPointerAngle(clientX, clientY);
+                let delta = currentAngle - lastAngle;
+
+                // Handle -180 / +180 wrap-around smoothly
+                if (delta > 180) delta -= 360;
+                if (delta < -180) delta += 360;
+
+                lastAngle = currentAngle;
+                cumulativeDeg += delta;
+
+                jogRotor.style.transform = `rotate(${cumulativeDeg.toFixed(1)}deg)`;
+                const normDeg = ((Math.round(cumulativeDeg) % 360) + 360) % 360;
+                dialDegReadout.textContent = `${String(normDeg).padStart(3, '0')}°`;
+
+                // Drive analog gauges smoothly with wheel position
+                const norm01 = normDeg / 360;
+                gauges[0].target = norm01;
+                gauges[1].target = Math.abs(Math.sin((cumulativeDeg * Math.PI) / 180));
+
+                // Every 18 degrees = 1 mechanical click detent + advances a flap
+                const detentStep = Math.floor(cumulativeDeg / 18);
+                if (detentStep !== lastDetentStep) {
+                    const dir = detentStep > lastDetentStep ? 1 : -1;
+                    lastDetentStep = detentStep;
+                    playWheelTick();
+
+                    // Step flaps sequentially as user turns the rotary encoder
+                    const flapIdx = ((detentStep % NUM_FLAPS) + NUM_FLAPS) % NUM_FLAPS;
+                    flaps[flapIdx].targetIdx = (flaps[flapIdx].targetIdx + dir + CHARSET.length) % CHARSET.length;
+                    stepFlap(flaps[flapIdx], flapIdx);
+                }
+            }
+
+            function endWheel() {
+                wheelDragging = false;
+            }
+
+            jogWheel.addEventListener('mousedown', e => startWheel(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => moveWheel(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endWheel);
+
+            jogWheel.addEventListener('touchstart', e => {
+                if (e.touches.length > 0) startWheel(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchmove', e => {
+                if (e.touches.length > 0) moveWheel(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchend', endWheel);
+
+            /* =========================================================
+               5. MAIN ANIMATION LOOP
+               ========================================================= */
+            function animate() {
+                drawAnalogGauge(gauges[0]);
+                drawAnalogGauge(gauges[1]);
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

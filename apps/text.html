@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquid Text Distortion Playground</title>
+    <!-- Tailwind CSS for responsive UI controls -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Mono for crisp architectural aesthetics -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .font-mono-tech {
+            font-family: 'Space Mono', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none; /* Prevents mobile scrolling while swiping over the canvas */
+        }
+        /* Custom sleek range slider styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.15);
+            height: 4px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-[#050505]">
+
+    <!-- Top Navigation / Header -->
+    <header class="w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-white animate-pulse"></div>
+            <span class="font-mono-tech text-xs sm:text-sm tracking-widest uppercase text-neutral-300">
+                WebGL // UV Displacement Playground
+            </span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="toggleControlsBtn" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-mono-tech tracking-wider uppercase transition border border-white/10">
+                Toggle Controls
+            </button>
+            <button id="resetBtn" class="px-4 py-2 rounded-full bg-white text-black hover:bg-neutral-200 text-xs font-mono-tech font-bold tracking-wider uppercase transition">
+                Reset
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Interactive WebGL Stage -->
+    <main class="relative w-full max-w-7xl mx-auto my-4 flex-1 flex flex-col items-center justify-center min-h-[55vh] sm:min-h-[65vh] rounded-2xl border border-white/10 bg-black overflow-hidden shadow-2xl">
+        <!-- WebGL Canvas -->
+        <canvas id="glCanvas"></canvas>
+
+        <!-- Subtle Helper Hint -->
+        <div id="hintBadge" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/10 text-[11px] font-mono-tech uppercase tracking-widest text-neutral-300 transition-opacity duration-500">
+            Hover or drag cursor across the typography
+        </div>
+    </main>
+
+    <!-- Interactive Shader Parameter Controls -->
+    <section id="controlsPanel" class="w-full max-w-7xl mx-auto z-10 transition-all duration-300">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-5 rounded-2xl bg-neutral-900/80 backdrop-blur-md border border-white/10">
+            
+            <!-- Custom Text Input -->
+            <div class="flex flex-col justify-between gap-2 lg:col-span-1">
+                <label for="textInput" class="text-[11px] font-mono-tech uppercase tracking-wider text-neutral-400">
+                    Display Text (2 Lines)
+                </label>
+                <div class="flex gap-2">
+                    <input id="line1Input" type="text" value="404" maxlength="8" placeholder="Line 1"
+                        class="w-1/2 px-3 py-2 rounded-lg bg-black border border-white/15 text-sm font-bold tracking-wider uppercase focus:outline-none focus:border-white">
+                    <input id="line2Input" type="text" value="ERROR" maxlength="8" placeholder="Line 2"
+                        class="w-1/2 px-3 py-2 rounded-lg bg-black border border-white/15 text-sm font-bold tracking-wider uppercase focus:outline-none focus:border-white">
+                </div>
+            </div>
+
+            <!-- Distortion Strength -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-tech uppercase tracking-wider">
+                    <span class="text-neutral-400">Warp Strength</span>
+                    <span id="strengthVal" class="text-white">0.18</span>
+                </div>
+                <input id="strengthSlider" type="range" min="0.02" max="0.45" step="0.01" value="0.18" class="w-full my-2">
+            </div>
+
+            <!-- Brush Radius -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-tech uppercase tracking-wider">
+                    <span class="text-neutral-400">Cursor Radius</span>
+                    <span id="radiusVal" class="text-white">0.16</span>
+                </div>
+                <input id="radiusSlider" type="range" min="0.05" max="0.35" step="0.01" value="0.16" class="w-full my-2">
+            </div>
+
+            <!-- Fluid Trail Viscosity / Persistence -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-tech uppercase tracking-wider">
+                    <span class="text-neutral-400">Trail Persistence</span>
+                    <span id="decayVal" class="text-white">0.94</span>
+                </div>
+                <input id="decaySlider" type="range" min="0.82" max="0.98" step="0.01" value="0.94" class="w-full my-2">
+            </div>
+
+            <!-- RGB Chromatic Aberration Toggle & Style -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-tech uppercase tracking-wider">
+                    <span class="text-neutral-400">Edge Split (RGB)</span>
+                    <span id="rgbVal" class="text-white">0.00</span>
+                </div>
+                <input id="rgbSlider" type="range" min="0.0" max="0.04" step="0.002" value="0.0" class="w-full my-2">
+            </div>
+
+        </div>
+    </section>
+
+    <script>
+        /**
+         * WebGL Ping-Pong Fluid Velocity & UV Displacement Engine
+         * --------------------------------------------------------
+         * Simulates a 2D velocity/displacement field using two alternating
+         * floating-point/RGBA framebuffers (Ping-Pong FBOs), then uses that field
+         * to distort a high-resolution offscreen 2D canvas text texture.
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('glCanvas');
+            const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+            if (!gl) {
+                console.error('WebGL not supported in this browser.');
+                return;
+            }
+
+            // UI Controls State
+            const state = {
+                line1: '404',
+                line2: 'ERROR',
+                strength: 0.18,
+                radius: 0.16,
+                decay: 0.94,
+                rgbSplit: 0.0,
+                mouseX: -1,
+                mouseY: -1,
+                prevMouseX: -1,
+                prevMouseY: -1,
+                velX: 0,
+                velY: 0,
+                hasInteracted: false
+            };
+
+            // Bind UI Elements
+            const line1Input = document.getElementById('line1Input');
+            const line2Input = document.getElementById('line2Input');
+            const strengthSlider = document.getElementById('strengthSlider');
+            const radiusSlider = document.getElementById('radiusSlider');
+            const decaySlider = document.getElementById('decaySlider');
+            const rgbSlider = document.getElementById('rgbSlider');
+
+            const strengthVal = document.getElementById('strengthVal');
+            const radiusVal = document.getElementById('radiusVal');
+            const decayVal = document.getElementById('decayVal');
+            const rgbVal = document.getElementById('rgbVal');
+            const hintBadge = document.getElementById('hintBadge');
+
+            // Update Text Texture when user types
+            const handleTextChange = () => {
+                state.line1 = line1Input.value.toUpperCase() || ' ';
+                state.line2 = line2Input.value.toUpperCase() || ' ';
+                updateTextTexture();
+            };
+            line1Input.addEventListener('input', handleTextChange);
+            line2Input.addEventListener('input', handleTextChange);
+
+            // Update Shader Uniforms from Sliders
+            strengthSlider.addEventListener('input', (e) => {
+                state.strength = parseFloat(e.target.value);
+                strengthVal.textContent = state.strength.toFixed(2);
+            });
+            radiusSlider.addEventListener('input', (e) => {
+                state.radius = parseFloat(e.target.value);
+                radiusVal.textContent = state.radius.toFixed(2);
+            });
+            decaySlider.addEventListener('input', (e) => {
+                state.decay = parseFloat(e.target.value);
+                decayVal.textContent = state.decay.toFixed(2);
+            });
+            rgbSlider.addEventListener('input', (e) => {
+                state.rgbSplit = parseFloat(e.target.value);
+                rgbVal.textContent = state.rgbSplit.toFixed(3);
+            });
+
+            // Toggle Controls Visibility
+            document.getElementById('toggleControlsBtn').addEventListener('click', () => {
+                const panel = document.getElementById('controlsPanel');
+                panel.classList.toggle('hidden');
+                resizeCanvas();
+            });
+
+            // Reset Parameters & Clear Fluid Buffer
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                state.line1 = '404';
+                state.line2 = 'ERROR';
+                state.strength = 0.18;
+                state.radius = 0.16;
+                state.decay = 0.94;
+                state.rgbSplit = 0.0;
+
+                line1Input.value = state.line1;
+                line2Input.value = state.line2;
+                strengthSlider.value = state.strength;
+                radiusSlider.value = state.radius;
+                decaySlider.value = state.decay;
+                rgbSlider.value = state.rgbSplit;
+
+                strengthVal.textContent = state.strength.toFixed(2);
+                radiusVal.textContent = state.radius.toFixed(2);
+                decayVal.textContent = state.decay.toFixed(2);
+                rgbVal.textContent = state.rgbSplit.toFixed(3);
+
+                updateTextTexture();
+                clearFBOs();
+            });
+
+            // ---------------------------------------------------------
+            // 1. SHADERS
+            // ---------------------------------------------------------
+            const vertexShaderSource = `
+                attribute vec2 a_position;
+                varying vec2 v_uv;
+                void main() {
+                    v_uv = a_position * 0.5 + 0.5;
+                    gl_Position = vec4(a_position, 0.0, 1.0);
+                }
+            `;
+
+            // Simulation Shader: Advects, diffuses, decays, and injects cursor velocity into RG channels
+            const simFragmentShaderSource = `
+                precision highp float;
+                varying vec2 v_uv;
+                uniform sampler2D u_prevState;
+                uniform vec2 u_mouse;
+                uniform vec2 u_velocity;
+                uniform float u_radius;
+                uniform float u_decay;
+                uniform float u_aspect;
+                uniform vec2 u_texelSize;
+
+                void main() {
+                    // Sample neighboring pixels for smooth fluid diffusion/swirl
+                    vec2 center = texture2D(u_prevState, v_uv).rg;
+                    vec2 left   = texture2D(u_prevState, v_uv - vec2(u_texelSize.x, 0.0)).rg;
+                    vec2 right  = texture2D(u_prevState, v_uv + vec2(u_texelSize.x, 0.0)).rg;
+                    vec2 top    = texture2D(u_prevState, v_uv + vec2(0.0, u_texelSize.y)).rg;
+                    vec2 bottom = texture2D(u_prevState, v_uv - vec2(0.0, u_texelSize.y)).rg;
+
+                    // Self-advection: trace backward along stored velocity to create swirling wakes
+                    vec2 advectedUV = v_uv - center * 0.015;
+                    vec2 advected = texture2D(u_prevState, advectedUV).rg;
+
+                    // Blend advected state with Laplacian neighbor diffusion
+                    vec2 diffused = mix(advected, (left + right + top + bottom) * 0.25, 0.18);
+
+                    // Apply elastic decay so lettering returns to crisp shape
+                    vec2 vel = diffused * u_decay;
+
+                    // Inject new force from cursor movement
+                    if (u_mouse.x >= 0.0 && u_mouse.y >= 0.0) {
+                        vec2 diff = v_uv - u_mouse;
+                        diff.x *= u_aspect;
+                        float dist = length(diff);
+                        float falloff = smoothstep(u_radius, 0.0, dist);
+                        // Add directional cursor velocity + slight swirl curl
+                        vec2 curl = vec2(-diff.y, diff.x) * length(u_velocity) * 1.4;
+                        vel += (u_velocity * 1.8 + curl) * falloff;
+                    }
+
+                    // Clamp velocity to prevent numerical blowup
+                    vel = clamp(vel, vec2(-1.5), vec2(1.5));
+                    gl_FragColor = vec4(vel, 0.0, 1.0);
+                }
+            `;
+
+            // Render Shader: Samples the high-res text texture using distorted UV coordinates
+            const renderFragmentShaderSource = `
+                precision highp float;
+                varying vec2 v_uv;
+                uniform sampler2D u_textTex;
+                uniform sampler2D u_fluidTex;
+                uniform float u_strength;
+                uniform float u_rgbSplit;
+
+                void main() {
+                    // Read fluid displacement vector
+                    vec2 fluid = texture2D(u_fluidTex, v_uv).rg;
+
+                    // Calculate warped UV coordinates
+                    vec2 warpedUV = v_uv - fluid * u_strength;
+
+                    // Sample texture (with optional subtle RGB chromatic split along warp edges)
+                    float r = texture2D(u_textTex, warpedUV + fluid * u_rgbSplit).r;
+                    float g = texture2D(u_textTex, warpedUV).g;
+                    float b = texture2D(u_textTex, warpedUV - fluid * u_rgbSplit).b;
+
+                    gl_FragColor = vec4(r, g, b, 1.0);
+                }
+            `;
+
+            function createShader(type, source) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                    console.error(gl.getShaderInfoLog(shader));
+                    gl.deleteShader(shader);
+                    return null;
+                }
+                return shader;
+            }
+
+            function createProgram(vsSource, fsSource) {
+                const vs = createShader(gl.VERTEX_SHADER, vsSource);
+                const fs = createShader(gl.FRAGMENT_SHADER, fsSource);
+                const program = gl.createProgram();
+                gl.attachShader(program, vs);
+                gl.attachShader(program, fs);
+                gl.linkProgram(program);
+                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                    console.error(gl.getProgramInfoLog(program));
+                    return null;
+                }
+                return program;
+            }
+
+            const simProgram = createProgram(vertexShaderSource, simFragmentShaderSource);
+            const renderProgram = createProgram(vertexShaderSource, renderFragmentShaderSource);
+
+            // Fullscreen Quad Geometry
+            const quadBuffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+            gl.bufferData(
+                gl.ARRAY_BUFFER,
+                new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+                gl.STATIC_DRAW
+            );
+
+            // ---------------------------------------------------------
+            // 2. PING-PONG FRAMEBUFFERS FOR FLUID SIMULATION
+            // ---------------------------------------------------------
+            const extHalfFloat = gl.getExtension('OES_texture_half_float');
+            const extHalfFloatLinear = gl.getExtension('OES_texture_half_float_linear');
+            const extFloat = gl.getExtension('OES_texture_float');
+            const extFloatLinear = gl.getExtension('OES_texture_float_linear');
+
+            // Use float/half-float textures if available so negative velocities are stored accurately
+            let texType = gl.UNSIGNED_BYTE;
+            if (extHalfFloat) {
+                texType = extHalfFloat.HALF_FLOAT_OES;
+            } else if (extFloat) {
+                texType = gl.FLOAT;
+            }
+
+            const SIM_RES = 256; // Fluid grid resolution (256x256 is fast & silky smooth)
+
+            function createFBO() {
+                const texture = gl.createTexture();
+                gl.bindTexture(gl.TEXTURE_2D, texture);
+                const filter = (extHalfFloatLinear || extFloatLinear || texType === gl.UNSIGNED_BYTE) ? gl.LINEAR : gl.NEAREST;
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIM_RES, SIM_RES, 0, gl.RGBA, texType, null);
+
+                const fbo = gl.createFramebuffer();
+                gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
+                return { fbo, texture };
+            }
+
+            let fboRead = createFBO();
+            let fboWrite = createFBO();
+
+            function clearFBOs() {
+                [fboRead, fboWrite].forEach(target => {
+                    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+                    gl.clearColor(0, 0, 0, 1);
+                    gl.clear(gl.COLOR_BUFFER_BIT);
+                });
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            }
+            clearFBOs();
+
+            // ---------------------------------------------------------
+            // 3. HIGH-RES OFFSCREEN 2D CANVAS TEXT TEXTURE
+            // ---------------------------------------------------------
+            const textCanvas = document.createElement('canvas');
+            const textCtx = textCanvas.getContext('2d');
+            const textTexture = gl.createTexture();
+
+            gl.bindTexture(gl.TEXTURE_2D, textTexture);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+            function updateTextTexture() {
+                const width = canvas.width || 1280;
+                const height = canvas.height || 720;
+                textCanvas.width = width;
+                textCanvas.height = height;
+
+                // Pure black background
+                textCtx.fillStyle = '#000000';
+                textCtx.fillRect(0, 0, width, height);
+
+                // Bold white architectural typography
+                textCtx.fillStyle = '#ffffff';
+                textCtx.textAlign = 'center';
+                textCtx.textBaseline = 'middle';
+
+                // Responsive font sizing based on canvas dimensions
+                const maxLineLen = Math.max(state.line1.length, state.line2.length, 3);
+                const fontSize = Math.min(height * 0.38, (width * 0.85) / (maxLineLen * 0.58));
+                textCtx.font = `800 ${Math.floor(fontSize)}px "Inter", sans-serif`;
+
+                // Draw two stacked bold lines
+                const lineSpacing = fontSize * 0.92;
+                textCtx.fillText(state.line1, width / 2, height / 2 - lineSpacing * 0.52);
+                textCtx.fillText(state.line2, width / 2, height / 2 + lineSpacing * 0.52);
+
+                // Upload 2D canvas to WebGL texture (flip Y for WebGL UV space)
+                gl.bindTexture(gl.TEXTURE_2D, textTexture);
+                gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+            }
+
+            // ---------------------------------------------------------
+            // 4. RESPONSIVE RESIZING & POINTER INTERACTION
+            // ---------------------------------------------------------
+            function resizeCanvas() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+                canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                updateTextTexture();
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Pointer Tracking (Mouse + Touch)
+            function updatePointer(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const x = (clientX - rect.left) / rect.width;
+                const y = 1.0 - (clientY - rect.top) / rect.height; // Flip Y for WebGL
+
+                if (state.prevMouseX < 0) {
+                    state.prevMouseX = x;
+                    state.prevMouseY = y;
+                }
+
+                // Compute smooth instantaneous velocity
+                state.velX = (x - state.prevMouseX) * 2.5;
+                state.velY = (y - state.prevMouseY) * 2.5;
+
+                state.mouseX = x;
+                state.mouseY = y;
+                state.prevMouseX = x;
+                state.prevMouseY = y;
+
+                if (!state.hasInteracted) {
+                    state.hasInteracted = true;
+                    hintBadge.style.opacity = '0';
+                }
+            }
+
+            canvas.addEventListener('mousemove', (e) => {
+                updatePointer(e.clientX, e.clientY);
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                state.mouseX = -1;
+                state.mouseY = -1;
+                state.prevMouseX = -1;
+                state.prevMouseY = -1;
+                state.velX = 0;
+                state.velY = 0;
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    const t = e.touches[0];
+                    state.prevMouseX = -1;
+                    updatePointer(t.clientX, t.clientY);
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    const t = e.touches[0];
+                    updatePointer(t.clientX, t.clientY);
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', () => {
+                state.mouseX = -1;
+                state.mouseY = -1;
+                state.prevMouseX = -1;
+                state.prevMouseY = -1;
+                state.velX = 0;
+                state.velY = 0;
+            });
+
+            // Trigger a subtle initial ripple on load so the user sees it alive immediately
+            setTimeout(() => {
+                if (!state.hasInteracted) {
+                    let step = 0;
+                    const introInterval = setInterval(() => {
+                        if (state.hasInteracted || step > 25) {
+                            clearInterval(introInterval);
+                            state.mouseX = -1;
+                            state.mouseY = -1;
+                            state.prevMouseX = -1;
+                            state.velX = 0;
+                            state.velY = 0;
+                            return;
+                        }
+                        const t = step / 25;
+                        const rect = canvas.getBoundingClientRect();
+                        const fakeX = rect.left + rect.width * (0.25 + t * 0.5);
+                        const fakeY = rect.top + rect.height * (0.45 + Math.sin(t * Math.PI * 2) * 0.12);
+                        updatePointer(fakeX, fakeY);
+                        state.hasInteracted = false; // Keep hint visible
+                        step++;
+                    }, 16);
+                }
+            }, 300);
+
+            // ---------------------------------------------------------
+            // 5. ANIMATION LOOP
+            // ---------------------------------------------------------
+            function bindQuad(program) {
+                const posLoc = gl.getAttribLocation(program, 'a_position');
+                gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+                gl.enableVertexAttribArray(posLoc);
+                gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+            }
+
+            function animate() {
+                // STEP A: Step the Fluid Velocity Simulation (Ping-Pong FBO)
+                gl.useProgram(simProgram);
+                bindQuad(simProgram);
+
+                gl.bindFramebuffer(gl.FRAMEBUFFER, fboWrite.fbo);
+                gl.viewport(0, 0, SIM_RES, SIM_RES);
+
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, fboRead.texture);
+                gl.uniform1i(gl.getUniformLocation(simProgram, 'u_prevState'), 0);
+
+                gl.uniform2f(gl.getUniformLocation(simProgram, 'u_mouse'), state.mouseX, state.mouseY);
+                gl.uniform2f(gl.getUniformLocation(simProgram, 'u_velocity'), state.velX, state.velY);
+                gl.uniform1f(gl.getUniformLocation(simProgram, 'u_radius'), state.radius);
+                gl.uniform1f(gl.getUniformLocation(simProgram, 'u_decay'), state.decay);
+                gl.uniform1f(gl.getUniformLocation(simProgram, 'u_aspect'), canvas.width / canvas.height);
+                gl.uniform2f(gl.getUniformLocation(simProgram, 'u_texelSize'), 1.0 / SIM_RES, 1.0 / SIM_RES);
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+                // Dampen cursor velocity between frames so stationary cursor stops pushing
+                state.velX *= 0.75;
+                state.velY *= 0.75;
+
+                // Swap Read/Write FBOs
+                const temp = fboRead;
+                fboRead = fboWrite;
+                fboWrite = temp;
+
+                // STEP B: Render Distorted Typography to Screen
+                gl.useProgram(renderProgram);
+                bindQuad(renderProgram);
+
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.viewport(0, 0, canvas.width, canvas.height);
+
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, textTexture);
+                gl.uniform1i(gl.getUniformLocation(renderProgram, 'u_textTex'), 0);
+
+                gl.activeTexture(gl.TEXTURE1);
+                gl.bindTexture(gl.TEXTURE_2D, fboRead.texture);
+                gl.uniform1i(gl.getUniformLocation(renderProgram, 'u_fluidTex'), 1);
+
+                gl.uniform1f(gl.getUniformLocation(renderProgram, 'u_strength'), state.strength);
+                gl.uniform1f(gl.getUniformLocation(renderProgram, 'u_rgbSplit'), state.rgbSplit);
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

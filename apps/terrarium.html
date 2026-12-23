@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Botanical Biophilic Terrarium &amp; Procedural Growth Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for gentle procedural raindrop & wind-chime ambient foley -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b140e; /* Deep rainforest canopy obsidian-emerald */
+            color: #ecfdf5;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-botanical {
+            font-family: 'Cormorant Garamond', serif;
+        }
+        .font-mono-bio {
+            font-family: 'Space Mono', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* Verdant Chloroplast Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(167, 243, 208, 0.16);
+            height: 5px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4ade80;
+            border: 2px solid #062112;
+            box-shadow: 0 0 12px rgba(74, 222, 128, 0.65);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.22);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-[#0b140e]">
+
+    <!-- Top Biophilic Herbarium Header -->
+    <header class="w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 z-10">
+        <div class="flex items-center gap-3.5">
+            <div class="w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_14px_#34d399] animate-pulse"></div>
+            <div>
+                <div class="font-mono-bio text-[10px] uppercase tracking-[0.24em] text-emerald-400/75">
+                    SPECIMEN LAB 07 // PROCEDURAL L-SYSTEM FLORA
+                </div>
+                <h1 class="font-botanical text-2xl sm:text-3xl font-bold tracking-tight text-emerald-50">
+                    Biophilic Terrarium &amp; Botanical Growth Studio
+                </h1>
+            </div>
+        </div>
+
+        <!-- Species & Ecosystem Triggers -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button data-species="fern" class="species-btn px-3.5 py-1.5 rounded-full text-xs font-mono-bio font-bold uppercase bg-emerald-400 text-emerald-950 transition">
+                Rainforest Fern
+            </button>
+            <button data-species="bonsai" class="species-btn px-3.5 py-1.5 rounded-full text-xs font-mono-bio uppercase bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 border border-emerald-500/25 transition">
+                Gnarled Bonsai
+            </button>
+            <button data-species="monstera" class="species-btn px-3.5 py-1.5 rounded-full text-xs font-mono-bio uppercase bg-emerald-950/90 hover:bg-emerald-900 text-emerald-200 border border-emerald-500/25 transition">
+                Bioluminescent Vine
+            </button>
+            <button id="rainAudioBtn" class="px-3.5 py-1.5 rounded-full text-xs font-mono-bio uppercase bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border border-emerald-400/35 transition">
+                Dew Chimes: OFF
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Illuminated Glass Terrarium Stage -->
+    <main class="relative w-full max-w-7xl mx-auto my-4 flex-1 min-h-[58vh] sm:min-h-[65vh] rounded-[32px] border border-emerald-400/20 bg-gradient-to-b from-[#0f1f16] via-[#0a1610] to-[#07100b] overflow-hidden shadow-[0_30px_80px_rgba(0,0,0,0.85)]">
+        <canvas id="terrariumCanvas"></canvas>
+
+        <!-- Top-Left Ecosystem Telemetry -->
+        <div class="pointer-events-none absolute top-4 left-5 flex flex-col gap-1 font-mono-bio text-[10px] uppercase tracking-widest text-emerald-300/70">
+            <span>BIOME: TROPICAL CLOUD FOREST</span>
+            <span id="floraStats" class="text-emerald-300 font-bold">BRANCHES: 0 • SPORES: 48</span>
+        </div>
+
+        <!-- Top-Right Action Pills (Plant Seed / Mist Rain / Prune Reset) -->
+        <div class="absolute top-4 right-5 flex items-center gap-2">
+            <button id="mistBtn" class="px-3.5 py-1.5 rounded-full bg-emerald-400/15 hover:bg-emerald-400/25 backdrop-blur-md border border-emerald-300/30 text-[11px] font-mono-bio uppercase text-emerald-200 transition">
+                💧 Mist Dew
+            </button>
+            <button id="reseedBtn" class="px-3.5 py-1.5 rounded-full bg-emerald-400 text-emerald-950 hover:bg-emerald-300 text-[11px] font-mono-bio font-bold uppercase transition shadow-lg">
+                🌱 New Seed
+            </button>
+        </div>
+
+        <!-- Subtle Gesture Instruction Pill -->
+        <div id="bioHint" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-emerald-400/25 text-[11px] font-mono-bio uppercase tracking-wider text-emerald-200 transition-opacity duration-500">
+            Move cursor to sway branches in breeze • Click soil anywhere to plant new flora
+        </div>
+    </main>
+
+    <!-- Botanical Climate & Morphology Inspector Dock -->
+    <section class="w-full max-w-7xl mx-auto z-10">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-5 rounded-3xl bg-emerald-950/55 backdrop-blur-xl border border-emerald-400/15">
+
+            <!-- Growth Maturity (Seedling -> Full Canopy) -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-bio uppercase">
+                    <span class="text-emerald-300/70">Growth Maturity</span>
+                    <span id="growthVal" class="font-bold text-emerald-300">100%</span>
+                </div>
+                <input id="growthSlider" type="range" min="0.1" max="1.0" step="0.01" value="1.0" class="w-full my-1.5">
+            </div>
+
+            <!-- Branching Curl / Heliotropism -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-bio uppercase">
+                    <span class="text-emerald-300/70">Frond Curl &amp; Spread</span>
+                    <span id="spreadVal" class="font-bold text-emerald-300">28°</span>
+                </div>
+                <input id="spreadSlider" type="range" min="12" max="52" step="1" value="28" class="w-full my-1.5">
+            </div>
+
+            <!-- Canopy Wind Sway -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-bio uppercase">
+                    <span class="text-emerald-300/70">Canopy Breeze</span>
+                    <span id="breezeVal" class="font-bold text-emerald-300">0.45</span>
+                </div>
+                <input id="breezeSlider" type="range" min="0.0" max="1.2" step="0.05" value="0.45" class="w-full my-1.5">
+            </div>
+
+            <!-- Sunlight God-Ray & Chlorophyll Glow -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-bio uppercase">
+                    <span class="text-emerald-300/70">Sunbeam &amp; Biolume</span>
+                    <span id="sunVal" class="font-bold text-emerald-300">0.75</span>
+                </div>
+                <input id="sunSlider" type="range" min="0.1" max="1.3" step="0.05" value="0.75" class="w-full my-1.5">
+            </div>
+
+        </div>
+    </section>
+
+    <script>
+        /**
+         * Botanical Biophilic Terrarium & Recursive L-System Growth Engine
+         * ----------------------------------------------------------------
+         * Renders multi-plant procedural flora with organic wind physics,
+         * cursor aerodynamic wake deflection, falling dew droplets that feed
+         * plant growth, floating glowing spores, and pentatonic dew chimes.
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('terrariumCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const state = {
+                species: 'fern',     // 'fern' | 'bonsai' | 'monstera'
+                growth: 1.0,
+                targetGrowth: 1.0,
+                spreadDeg: 28,
+                breeze: 0.45,
+                sunlight: 0.75,
+                audioOn: false,
+                seedOffset: 13.7
+            };
+
+            const pointer = {
+                x: -9999,
+                y: -9999,
+                vx: 0,
+                vy: 0,
+                prevX: -9999,
+                prevY: -9999,
+                active: false
+            };
+
+            let width = 0;
+            let height = 0;
+            let dpr = 1;
+
+            // ---------------------------------------------------------
+            // 1. PROCEDURAL PENTATONIC DEW CHIMES (Tone.js)
+            // ---------------------------------------------------------
+            let chimeSynth = null;
+            let lastChimeTime = 0;
+            const chimeNotes = ['E4', 'G4', 'A4', 'B4', 'D5', 'E5', 'G5'];
+
+            async function toggleAudio() {
+                if (!state.audioOn) {
+                    await Tone.start();
+                    const reverb = new Tone.Reverb({ decay: 2.8, wet: 0.45 }).toDestination();
+                    chimeSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.015, decay: 0.6, sustain: 0.05, release: 1.4 }
+                    }).connect(reverb);
+                    chimeSynth.volume.value = -14;
+                    state.audioOn = true;
+                    const btn = document.getElementById('rainAudioBtn');
+                    btn.textContent = 'Dew Chimes: ON';
+                    btn.classList.add('bg-emerald-400', 'text-emerald-950', 'font-bold');
+                    playDewChime(0.6);
+                } else {
+                    state.audioOn = false;
+                    const btn = document.getElementById('rainAudioBtn');
+                    btn.textContent = 'Dew Chimes: OFF';
+                    btn.classList.remove('bg-emerald-400', 'text-emerald-950', 'font-bold');
+                }
+            }
+
+            function playDewChime(normX = 0.5) {
+                if (!state.audioOn || !chimeSynth) return;
+                const now = performance.now();
+                if (now - lastChimeTime < 140) return;
+                lastChimeTime = now;
+                const idx = Math.min(chimeNotes.length - 1, Math.floor(Math.max(0, Math.min(0.99, normX)) * chimeNotes.length));
+                chimeSynth.triggerAttackRelease(chimeNotes[idx], '8n', undefined, 0.35);
+            }
+
+            document.getElementById('rainAudioBtn').addEventListener('click', toggleAudio);
+
+            // ---------------------------------------------------------
+            // 2. TERRARIUM PLANTS, SPORES & DEW DROPLETS
+            // ---------------------------------------------------------
+            let plants = [];
+            let spores = [];
+            let raindrops = [];
+
+            function createPlant(normX, scale = 1.0, seed = Math.random() * 100) {
+                return {
+                    normX,
+                    scale,
+                    seed,
+                    age: 0.08, // Grows smoothly from 0.08 -> 1.0
+                    swayPhase: Math.random() * Math.PI * 2
+                };
+            }
+
+            function initEcosystem() {
+                plants = [
+                    createPlant(0.26, 0.82, 11.2),
+                    createPlant(0.50, 1.05, 42.8),
+                    createPlant(0.75, 0.88, 79.4)
+                ];
+
+                spores = [];
+                for (let i = 0; i < 52; i++) {
+                    spores.push({
+                        x: Math.random(),
+                        y: Math.random() * 0.88,
+                        r: 1.2 + Math.random() * 2.4,
+                        speedY: -0.00025 - Math.random() * 0.00045,
+                        driftPhase: Math.random() * Math.PI * 2,
+                        alpha: 0.25 + Math.random() * 0.65
+                    });
+                }
+            }
+
+            function spawnRainShower(count = 28) {
+                for (let i = 0; i < count; i++) {
+                    raindrops.push({
+                        x: 0.1 + Math.random() * 0.8,
+                        y: -0.05 - Math.random() * 0.25,
+                        vy: 0.009 + Math.random() * 0.007,
+                        len: 10 + Math.random() * 12
+                    });
+                }
+                playDewChime(Math.random());
+            }
+
+            // ---------------------------------------------------------
+            // 3. UI CONTROLS & CANVAS INTERACTIONS
+            // ---------------------------------------------------------
+            document.getElementById('growthSlider').addEventListener('input', (e) => {
+                state.targetGrowth = parseFloat(e.target.value);
+                document.getElementById('growthVal').textContent = `${Math.round(state.targetGrowth * 100)}%`;
+            });
+
+            document.getElementById('spreadSlider').addEventListener('input', (e) => {
+                state.spreadDeg = parseFloat(e.target.value);
+                document.getElementById('spreadVal').textContent = `${state.spreadDeg}°`;
+            });
+
+            document.getElementById('breezeSlider').addEventListener('input', (e) => {
+                state.breeze = parseFloat(e.target.value);
+                document.getElementById('breezeVal').textContent = state.breeze.toFixed(2);
+            });
+
+            document.getElementById('sunSlider').addEventListener('input', (e) => {
+                state.sunlight = parseFloat(e.target.value);
+                document.getElementById('sunVal').textContent = state.sunlight.toFixed(2);
+            });
+
+            document.querySelectorAll('.species-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.species-btn').forEach(b => {
+                        b.classList.remove('bg-emerald-400', 'text-emerald-950', 'font-bold');
+                        b.classList.add('bg-emerald-950/90', 'text-emerald-200');
+                    });
+                    btn.classList.remove('bg-emerald-950/90', 'text-emerald-200');
+                    btn.classList.add('bg-emerald-400', 'text-emerald-950', 'font-bold');
+                    state.species = btn.dataset.species;
+                    playDewChime(0.4);
+                });
+            });
+
+            document.getElementById('mistBtn').addEventListener('click', () => {
+                spawnRainShower(36);
+                plants.forEach(p => { p.age = Math.min(1.15, p.age + 0.08); });
+            });
+
+            document.getElementById('reseedBtn').addEventListener('click', () => {
+                plants = [
+                    createPlant(0.22 + Math.random() * 0.1, 0.78 + Math.random() * 0.25),
+                    createPlant(0.46 + Math.random() * 0.08, 0.95 + Math.random() * 0.2),
+                    createPlant(0.70 + Math.random() * 0.1, 0.80 + Math.random() * 0.25)
+                ];
+                spawnRainShower(18);
+            });
+
+            // Pointer Wind & Soil Planting
+            function updatePointer(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const nx = clientX - rect.left;
+                const ny = clientY - rect.top;
+                if (!pointer.active) {
+                    pointer.prevX = nx;
+                    pointer.prevY = ny;
+                }
+                pointer.vx = nx - pointer.prevX;
+                pointer.vy = ny - pointer.prevY;
+                pointer.x = nx;
+                pointer.y = ny;
+                pointer.prevX = nx;
+                pointer.prevY = ny;
+                pointer.active = true;
+            }
+
+            canvas.addEventListener('mousemove', e => updatePointer(e.clientX, e.clientY));
+            canvas.addEventListener('mouseleave', () => {
+                pointer.active = false;
+                pointer.x = -9999;
+                pointer.y = -9999;
+            });
+
+            canvas.addEventListener('click', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const normX = (e.clientX - rect.left) / rect.width;
+                document.getElementById('bioHint').style.opacity = '0';
+
+                // Plant a new sprouting specimen where clicked (cap at 7 plants for lush clarity)
+                if (plants.length >= 7) plants.shift();
+                plants.push(createPlant(Math.max(0.12, Math.min(0.88, normX)), 0.72 + Math.random() * 0.35));
+                spawnRainShower(10);
+                playDewChime(normX);
+            });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+
+            // ---------------------------------------------------------
+            // 4. RECURSIVE PROCEDURAL BOTANICAL BRANCH RENDERER
+            // ---------------------------------------------------------
+            let branchCounter = 0;
+
+            function drawBotanicalBranch(x, y, length, angle, depth, maxDepth, time, plantSeed) {
+                if (depth > maxDepth || length < 2.2) return;
+                branchCounter++;
+
+                // Calculate aerodynamic wind sway + cursor proximity push
+                const swayFreq = time * 1.65 + plantSeed + depth * 0.55;
+                let windBend = Math.sin(swayFreq) * 0.045 * state.breeze * (depth + 1);
+
+                if (pointer.active) {
+                    const dx = x - pointer.x;
+                    const dy = y - pointer.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 140) {
+                        const push = (1 - dist / 140) * 0.24;
+                        windBend += (dx > 0 ? push : -push) + pointer.vx * 0.004;
+                    }
+                }
+
+                const finalAngle = angle + windBend;
+                const endX = x + Math.sin(finalAngle) * length;
+                const endY = y - Math.cos(finalAngle) * length;
+
+                // Stem / Trunk Gradient (Rich bark to vibrant young emerald shoot)
+                const progress = depth / maxDepth;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(endX, endY);
+
+                if (state.species === 'bonsai') {
+                    ctx.strokeStyle = progress < 0.55 ? '#4a3b32' : '#2d6a4f';
+                    ctx.lineWidth = Math.max(1.2, (maxDepth - depth + 1) * 1.55);
+                } else if (state.species === 'monstera') {
+                    ctx.strokeStyle = `rgba(52, 211, 153, ${0.45 + progress * 0.5})`;
+                    ctx.lineWidth = Math.max(1.0, (maxDepth - depth + 1) * 1.15);
+                } else {
+                    ctx.strokeStyle = progress < 0.35 ? '#1b4332' : '#40916c';
+                    ctx.lineWidth = Math.max(1.0, (maxDepth - depth + 1) * 1.1);
+                }
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // Render Lush Leaves / Fronds / Bioluminescent Blossoms on outer twigs
+                if (depth >= maxDepth - 2) {
+                    drawLeafCluster(endX, endY, finalAngle, length, progress, time, plantSeed + depth);
+                }
+
+                // Species-Specific Branching Angles & Ratios
+                const spreadRad = (state.spreadDeg * Math.PI) / 180;
+                const pseudoRand = Math.sin(plantSeed * 12.9898 + depth * 78.233) * 0.12;
+
+                if (state.species === 'fern') {
+                    // Alternating lateral fronds + central upward rachis
+                    drawBotanicalBranch(endX, endY, length * 0.80, finalAngle + pseudoRand * 0.4, depth + 1, maxDepth, time, plantSeed);
+                    drawBotanicalBranch(endX, endY, length * 0.56, finalAngle - spreadRad * 1.35, depth + 2, maxDepth, time, plantSeed + 1);
+                    drawBotanicalBranch(endX, endY, length * 0.56, finalAngle + spreadRad * 1.35, depth + 2, maxDepth, time, plantSeed + 2);
+                } else if (state.species === 'bonsai') {
+                    // Asymmetric gnarled bifurcations
+                    drawBotanicalBranch(endX, endY, length * 0.76, finalAngle - spreadRad * (0.85 + pseudoRand), depth + 1, maxDepth, time, plantSeed + 3);
+                    drawBotanicalBranch(endX, endY, length * 0.72, finalAngle + spreadRad * (1.05 - pseudoRand), depth + 1, maxDepth, time, plantSeed + 7);
+                } else {
+                    // Sweeping bioluminescent tendrils
+                    const curl = Math.sin(time * 0.9 + depth) * 0.08;
+                    drawBotanicalBranch(endX, endY, length * 0.79, finalAngle - spreadRad * 0.75 + curl, depth + 1, maxDepth, time, plantSeed + 5);
+                    drawBotanicalBranch(endX, endY, length * 0.74, finalAngle + spreadRad * 0.95 + curl, depth + 1, maxDepth, time, plantSeed + 9);
+                }
+            }
+
+            function drawLeafCluster(x, y, angle, len, progress, time, seed) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angle);
+
+                const leafSize = Math.max(4, len * 0.48);
+
+                if (state.species === 'fern') {
+                    // Teardrop chlorophyll leaflet
+                    ctx.beginPath();
+                    ctx.ellipse(0, -leafSize * 0.5, leafSize * 0.34, leafSize * 0.75, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = progress > 0.85 ? '#86efac' : '#22c55e';
+                    ctx.fill();
+                } else if (state.species === 'bonsai') {
+                    // Layered moss-pad foliage cloud
+                    ctx.beginPath();
+                    ctx.arc(0, -leafSize * 0.3, leafSize * 0.68, 0, Math.PI * 2);
+                    ctx.fillStyle = progress > 0.85 ? 'rgba(134, 239, 172, 0.85)' : 'rgba(22, 163, 74, 0.82)';
+                    ctx.fill();
+                } else {
+                    // Bioluminescent emerald-cyan spore bud
+                    const pulse = 0.7 + 0.3 * Math.sin(time * 3.0 + seed);
+                    ctx.beginPath();
+                    ctx.arc(0, -leafSize * 0.4, leafSize * 0.45, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(110, 231, 183, ${0.85 * pulse})`;
+                    ctx.shadowColor = '#34d399';
+                    ctx.shadowBlur = 10 * state.sunlight;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+
+                ctx.restore();
+            }
+
+            // ---------------------------------------------------------
+            // 5. RESIZE & ANIMATION LOOP
+            // ---------------------------------------------------------
+            function resize() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = Math.max(1, Math.floor(rect.width));
+                height = Math.max(1, Math.floor(rect.height));
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+            initEcosystem();
+
+            let startTime = performance.now();
+
+            function animate(now) {
+                const t = (now - startTime) * 0.001;
+                state.growth += (state.targetGrowth - state.growth) * 0.08;
+
+                // 1. Deep Forest Glass Backdrop
+                ctx.clearRect(0, 0, width, height);
+
+                // 2. Diagonal Canopy Sunbeams (Volumetric God-Rays)
+                if (state.sunlight > 0.12) {
+                    ctx.save();
+                    const rayGrad = ctx.createLinearGradient(width * 0.15, 0, width * 0.65, height * 0.9);
+                    rayGrad.addColorStop(0, `rgba(167, 243, 208, ${0.14 * state.sunlight})`);
+                    rayGrad.addColorStop(0.5, `rgba(52, 211, 153, ${0.06 * state.sunlight})`);
+                    rayGrad.addColorStop(1, 'rgba(6, 78, 59, 0)');
+                    ctx.fillStyle = rayGrad;
+
+                    ctx.beginPath();
+                    ctx.moveTo(width * 0.08, 0);
+                    ctx.lineTo(width * 0.48, 0);
+                    ctx.lineTo(width * 0.85, height);
+                    ctx.lineTo(width * 0.25, height);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 3. Terrarium Layered Moss & Loam Soil Bed
+                const soilTop = height * 0.86;
+                const soilGrad = ctx.createLinearGradient(0, soilTop, 0, height);
+                soilGrad.addColorStop(0, '#14532d'); // Lush moss rim
+                soilGrad.addColorStop(0.22, '#0f291e');
+                soilGrad.addColorStop(1, '#07110c');
+                ctx.fillStyle = soilGrad;
+
+                ctx.beginPath();
+                ctx.moveTo(0, soilTop);
+                for (let x = 0; x <= width; x += 24) {
+                    const hill = Math.sin(x * 0.008) * 10 + Math.cos(x * 0.02) * 4;
+                    ctx.lineTo(x, soilTop + hill);
+                }
+                ctx.lineTo(width, height);
+                ctx.lineTo(0, height);
+                ctx.closePath();
+                ctx.fill();
+
+                // 4. Grow & Render All Procedural Botanical Specimens
+                branchCounter = 0;
+                const maxDepth = state.species === 'fern' ? 8 : 7;
+
+                plants.forEach(p => {
+                    p.age += (1.0 - p.age) * 0.025;
+                    const effectiveGrowth = state.growth * Math.min(1.0, p.age);
+                    const baseX = p.normX * width;
+                    const hillOffset = Math.sin(baseX * 0.008) * 10 + Math.cos(baseX * 0.02) * 4;
+                    const baseY = soilTop + hillOffset + 4;
+                    const trunkLen = Math.min(height * 0.22, 115) * p.scale * effectiveGrowth;
+
+                    drawBotanicalBranch(baseX, baseY, trunkLen, 0, 1, maxDepth, t, p.seed);
+                });
+
+                document.getElementById('floraStats').textContent = `BRANCHES: ${branchCounter} • SPORES: ${spores.length}`;
+
+                // 5. Floating Bioluminescent Pollen / Spores
+                spores.forEach(s => {
+                    s.y += s.speedY;
+                    if (s.y < -0.02) s.y = 0.86;
+                    const sx = (s.x + Math.sin(t * 0.8 + s.driftPhase) * 0.02) * width;
+                    const sy = s.y * height;
+
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(167, 243, 208, ${s.alpha * Math.min(1, state.sunlight + 0.25)})`;
+                    ctx.fill();
+                });
+
+                // 6. Falling Dew & Mist Raindrops
+                for (let i = raindrops.length - 1; i >= 0; i--) {
+                    const d = raindrops[i];
+                    d.y += d.vy;
+                    const rx = d.x * width;
+                    const ry = d.y * height;
+
+                    ctx.beginPath();
+                    ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx - 1.5, ry + d.len);
+                    ctx.strokeStyle = 'rgba(167, 243, 208, 0.55)';
+                    ctx.lineWidth = 1.4;
+                    ctx.stroke();
+
+                    if (ry >= soilTop) {
+                        raindrops.splice(i, 1);
+                    }
+                }
+
+                pointer.vx *= 0.8;
+                pointer.vy *= 0.8;
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

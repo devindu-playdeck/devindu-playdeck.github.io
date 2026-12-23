@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambient ASMR Sanctuary &amp; Soundscape Mixer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for 100% procedural, voice-free ambient audio synthesis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #07090f;
+            color: #f4f4f8;
+            user-select: none;
+            overflow: hidden;
+        }
+        .font-serif-calm {
+            font-family: 'Cormorant Garamond', serif;
+        }
+        .font-mono-calm {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Ultra-clean Frosted Glass UI Panels */
+        .sanctuary-glass {
+            background: rgba(10, 14, 24, 0.58);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Smooth Minimalist Mixer Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.16);
+            height: 4px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.75);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.22);
+        }
+
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Subtle Hide-UI Mode for pure Fullscreen Immersion */
+        .ui-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+        }
+    </style>
+</head>
+<body class="w-screen h-screen relative overflow-hidden bg-[#07090f]">
+
+    <!-- Full-Viewport Animated Environment Canvas -->
+    <canvas id="envCanvas" class="fixed inset-0 w-full h-full block"></canvas>
+
+    <!-- Floating Top Bar (Environment Selector + Audio Start + Fullscreen Toggle) -->
+    <header id="topBar" class="fixed top-4 inset-x-4 sm:top-6 sm:inset-x-6 z-20 flex flex-wrap items-center justify-between gap-3 transition-all duration-500">
+        <div class="sanctuary-glass rounded-full px-4 py-2 flex items-center gap-3">
+            <span id="liveDot" class="w-2.5 h-2.5 rounded-full bg-zinc-500 transition-colors"></span>
+            <div>
+                <h1 class="font-serif-calm text-lg sm:text-xl leading-none font-semibold tracking-wide text-white">
+                    Ambient ASMR Sanctuary
+                </h1>
+            </div>
+        </div>
+
+        <!-- 5 Animated Environment Tabs -->
+        <nav class="sanctuary-glass rounded-full p-1 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+            <button data-env="rain" class="env-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-zinc-950 transition whitespace-nowrap">
+                🌧 Rain
+            </button>
+            <button data-env="campfire" class="env-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-200 hover:bg-white/10 transition whitespace-nowrap">
+                🔥 Campfire
+            </button>
+            <button data-env="ocean" class="env-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-200 hover:bg-white/10 transition whitespace-nowrap">
+                🌊 Ocean
+            </button>
+            <button data-env="forest" class="env-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-200 hover:bg-white/10 transition whitespace-nowrap">
+                🎋 Forest
+            </button>
+            <button data-env="cosmos" class="env-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-200 hover:bg-white/10 transition whitespace-nowrap">
+                ✨ Cosmos
+            </button>
+        </nav>
+
+        <!-- Master Audio & Fullscreen Action Buttons -->
+        <div class="flex items-center gap-2">
+            <button id="audioToggleBtn" class="px-4 py-2 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold uppercase tracking-wider shadow-lg transition">
+                ▶ Start Audio
+            </button>
+            <button id="hideUiBtn" class="sanctuary-glass w-9 h-9 rounded-full flex items-center justify-center text-zinc-200 hover:bg-white/15 transition" title="Hide / Show Controls">
+                👁
+            </button>
+            <button id="fullscreenBtn" class="sanctuary-glass w-9 h-9 rounded-full flex items-center justify-center text-zinc-200 hover:bg-white/15 transition" title="Toggle Fullscreen">
+                ⛶
+            </button>
+        </div>
+    </header>
+
+    <!-- Subtle Floating Restore Button when UI is hidden -->
+    <button id="restoreUiBtn" class="fixed bottom-5 right-5 z-30 sanctuary-glass px-4 py-2 rounded-full text-xs font-medium text-white/90 hover:bg-white/15 opacity-0 pointer-events-none transition-all duration-300">
+        Show Controls
+    </button>
+
+    <!-- Bottom 8-Channel Voice-Free ASMR Soundscape Mixer -->
+    <section id="mixerDock" class="fixed bottom-4 inset-x-4 sm:bottom-6 sm:inset-x-6 z-20 flex flex-col items-center gap-3 transition-all duration-500">
+        <!-- Quick One-Click Mood Presets -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+            <button data-preset="storm" class="preset-btn sanctuary-glass px-3.5 py-1 rounded-full text-[11px] font-mono-calm uppercase tracking-wider text-sky-200 hover:bg-white/15 transition">
+                Cozy Storm
+            </button>
+            <button data-preset="sleep" class="preset-btn sanctuary-glass px-3.5 py-1 rounded-full text-[11px] font-mono-calm uppercase tracking-wider text-indigo-200 hover:bg-white/15 transition">
+                Deep Sleep
+            </button>
+            <button data-preset="camp" class="preset-btn sanctuary-glass px-3.5 py-1 rounded-full text-[11px] font-mono-calm uppercase tracking-wider text-amber-200 hover:bg-white/15 transition">
+                Night Camp
+            </button>
+            <button data-preset="zen" class="preset-btn sanctuary-glass px-3.5 py-1 rounded-full text-[11px] font-mono-calm uppercase tracking-wider text-emerald-200 hover:bg-white/15 transition">
+                Zen Garden
+            </button>
+            <button data-preset="mute" class="preset-btn sanctuary-glass px-3.5 py-1 rounded-full text-[11px] font-mono-calm uppercase tracking-wider text-zinc-400 hover:bg-white/15 transition">
+                Mute All
+            </button>
+        </div>
+
+        <!-- 8-Channel Layer Mixer Panel -->
+        <div class="sanctuary-glass w-full max-w-5xl rounded-3xl p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3.5">
+            <!-- Channel 1: Soft Rain -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-[11px] font-medium">
+                    <span class="text-zinc-200">🌧 Soft Rain</span>
+                    <span id="val-rain" class="font-mono-calm text-zinc-400">65%</span>
+                </div>
+                <input id="mix-rain" data-sound="rain" type="range" min="0" max="1" step="0.01" value="0.65" class="mix-slider w-full">
+            </div>
+
+            <!-- Channel 2: Distant Thunder -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-[11px] font-medium">
+                    <span class="text-zinc-200">⛈ Thunder</span>
+                    <span id="val-thunder" class="font-mono-calm text-zinc-400">20%</span>
+                </div>
+                <input id="mix-thunder" data-sound="thunder" type="range" min="0" max="1" step="0.01" value="0.20" class="mix-slider w-full">
+            </div>
+
+            <!-- Channel 3: Crackling Fire -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-[11px] font-medium">
+                    <span class="text-zinc-200">🔥 Campfire</span>
+                    <span id="val-fire" class="font-mono-calm text-zinc-400">0%</span>
+                </div>
+                <input id="mix-fire" data-sound="fire" type="range" min="0" max="1" step="0.01" value="0" class="mix-slider w-full">
+            </div>
+
+            <!-- Channel 4: Ocean Surf -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-[11px] font-medium">
+                    <span class="text-zinc-200">🌊 Ocean Waves</span>
+                    <span id="val-ocean" class="font-mono-calm text-zinc-400">0%</span>
+                </div>
+                <input id="mix-ocean" data-sound="ocean" type="range" min="0" max="1" step="0.01" value="0" class="mix-slider w-full">
+            </div>
+
+            <!-- Channel 5: Forest Wind -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-[11px] font-medium">
+                    <span class="text-zinc-200">🍃 Forest Wind</span>
+                    <span id="val-wind" class="font-mono-calm text-zinc-400">15%</span>
+                </div>
+                <input id="mix-wind" data-sound="wind" type="range" min="0" max="1" step="0.01" value="0.15" class="mix-slider w-full">
+            </div>
+
+            <!-- Channel 6: Singing Bowl -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-[11px] font-medium">
+                    <span class="text-zinc-200">🔔 Singing Bowl</span>
+                    <span id="val-bowl" class="font-mono-calm text-zinc-400">25%</span>
+                </div>
+                <input id="mix-bowl" data-sound="bowl" type="range" min="0" max="1" step="0.01" value="0.25" class="mix-slider w-full">
+            </div>
+
+            <!-- Channel 7: Vinyl Crackle -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-[11px] font-medium">
+                    <span class="text-zinc-200">💿 Vinyl Crackle</span>
+                    <span id="val-vinyl" class="font-mono-calm text-zinc-400">10%</span>
+                </div>
+                <input id="mix-vinyl" data-sound="vinyl" type="range" min="0" max="1" step="0.01" value="0.10" class="mix-slider w-full">
+            </div>
+
+            <!-- Channel 8: Deep Brown Noise -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between text-[11px] font-medium">
+                    <span class="text-zinc-200">☁ Brown Noise</span>
+                    <span id="val-brown" class="font-mono-calm text-zinc-400">20%</span>
+                </div>
+                <input id="mix-brown" data-sound="brown" type="range" min="0" max="1" step="0.01" value="0.20" class="mix-slider w-full">
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * Ambient ASMR Sanctuary & Multi-Environment Soundscape Mixer
+         * -----------------------------------------------------------
+         * Purely voice-free procedural audio engine powered by Tone.js
+         * paired with 5 full-screen, silky-smooth animated environments.
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('envCanvas');
+            const ctx = canvas.getContext('2d');
+
+            let width = 0;
+            let height = 0;
+            let dpr = 1;
+
+            const state = {
+                env: 'rain',        // 'rain' | 'campfire' | 'ocean' | 'forest' | 'cosmos'
+                audioActive: false,
+                uiHidden: false,
+                mix: {
+                    rain: 0.65,
+                    thunder: 0.20,
+                    fire: 0.0,
+                    ocean: 0.0,
+                    wind: 0.15,
+                    bowl: 0.25,
+                    vinyl: 0.10,
+                    brown: 0.20
+                },
+                lightningAlpha: 0
+            };
+
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            // ---------------------------------------------------------
+            // 1. TONE.JS 8-CHANNEL VOICE-FREE ASMR ENGINE
+            // ---------------------------------------------------------
+            const gains = {};
+            let initialized = false;
+            let fireCrackTimer = null;
+            let thunderTimer = null;
+            let bowlTimer = null;
+            let vinylTimer = null;
+
+            async function initAudioEngine() {
+                if (initialized) return;
+                await Tone.start();
+
+                const masterComp = new Tone.Compressor(-18, 3).toDestination();
+                const masterReverb = new Tone.Reverb({ decay: 4.2, wet: 0.35 }).connect(masterComp);
+
+                // 1. Soft Rain (Bandpassed Pink Noise)
+                gains.rain = new Tone.Gain(state.mix.rain * 0.22).connect(masterComp);
+                const rainFilter = new Tone.Filter(1250, 'bandpass').connect(gains.rain);
+                rainFilter.Q.value = 0.7;
+                new Tone.Noise('pink').connect(rainFilter).start();
+
+                // 2. Distant Thunder (Deep Low-Pass Filtered Rumble + Periodic swells)
+                gains.thunder = new Tone.Gain(state.mix.thunder * 0.4).connect(masterReverb);
+                const thunderFilter = new Tone.Filter(110, 'lowpass').connect(gains.thunder);
+                const thunderVol = new Tone.Gain(0).connect(thunderFilter);
+                new Tone.Noise('brown').connect(thunderVol).start();
+
+                thunderTimer = setInterval(() => {
+                    if (state.audioActive && state.mix.thunder > 0.05 && Math.random() > 0.55) {
+                        state.lightningAlpha = 0.22 * state.mix.thunder;
+                        const now = Tone.now();
+                        thunderVol.gain.cancelScheduledValues(now);
+                        thunderVol.gain.setValueAtTime(0.01, now);
+                        thunderVol.gain.linearRampToValueAtTime(1.0, now + 0.65);
+                        thunderVol.gain.exponentialRampToValueAtTime(0.01, now + 4.8);
+                    }
+                }, 6500);
+
+                // 3. Crackling Campfire (Warm rumble + crisp ember pops)
+                gains.fire = new Tone.Gain(state.mix.fire * 0.25).connect(masterComp);
+                const fireRumbleFilter = new Tone.Filter(240, 'lowpass').connect(gains.fire);
+                new Tone.Noise('brown').connect(fireRumbleFilter).start();
+
+                const crackleFilter = new Tone.Filter(3200, 'highpass').connect(gains.fire);
+                const crackleSynth = new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.001, decay: 0.018, sustain: 0, release: 0.005 }
+                }).connect(crackleFilter);
+
+                fireCrackTimer = setInterval(() => {
+                    if (state.audioActive && state.mix.fire > 0.05 && Math.random() > 0.42) {
+                        crackleFilter.frequency.value = 1800 + Math.random() * 2800;
+                        crackleSynth.triggerAttackRelease('64n', undefined, 0.25 + Math.random() * 0.55);
+                    }
+                }, 140);
+
+                // 4. Ocean Waves (LFO-modulated Pink Noise Surf)
+                gains.ocean = new Tone.Gain(state.mix.ocean * 0.30).connect(masterReverb);
+                const oceanFilter = new Tone.Filter(380, 'lowpass').connect(gains.ocean);
+                const oceanNoise = new Tone.Noise('pink').connect(oceanFilter).start();
+                const waveLfo = new Tone.LFO(0.11, 140, 720).start();
+                waveLfo.connect(oceanFilter.frequency);
+                const waveVolLfo = new Tone.LFO(0.11, 0.25, 1.0).start();
+                const oceanAmp = new Tone.Gain(0.5).connect(oceanFilter);
+                oceanNoise.disconnect();
+                oceanNoise.connect(oceanAmp);
+                waveVolLfo.connect(oceanAmp.gain);
+
+                // 5. Forest Wind (Sweeping resonant bandpass noise)
+                gains.wind = new Tone.Gain(state.mix.wind * 0.18).connect(masterReverb);
+                const windFilter = new Tone.Filter(480, 'bandpass').connect(gains.wind);
+                windFilter.Q.value = 1.8;
+                new Tone.Noise('pink').connect(windFilter).start();
+                const windLfo = new Tone.LFO(0.08, 280, 760).start();
+                windLfo.connect(windFilter.frequency);
+
+                // 6. Tibetan Singing Bowl (Pure harmonic sine resonance)
+                gains.bowl = new Tone.Gain(state.mix.bowl * 0.22).connect(masterReverb);
+                const bowlSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 1.2, decay: 3.5, sustain: 0.2, release: 5.0 }
+                }).connect(gains.bowl);
+                const bowlChords = [['C4', 'G4'], ['D4', 'A4'], ['E4', 'B4'], ['G3', 'D4']];
+                let chordIdx = 0;
+
+                const ringBowl = () => {
+                    if (state.audioActive && state.mix.bowl > 0.04) {
+                        bowlSynth.triggerAttackRelease(bowlChords[chordIdx % bowlChords.length], '2n');
+                        chordIdx++;
+                    }
+                };
+                bowlTimer = setInterval(ringBowl, 7800);
+
+                // 7. Vinyl Crackle (Delicate nostalgic dust ticks)
+                gains.vinyl = new Tone.Gain(state.mix.vinyl * 0.14).connect(masterComp);
+                const vinylFilter = new Tone.Filter(4200, 'highpass').connect(gains.vinyl);
+                const vinylTick = new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.001, decay: 0.008, sustain: 0, release: 0.002 }
+                }).connect(vinylFilter);
+                vinylTimer = setInterval(() => {
+                    if (state.audioActive && state.mix.vinyl > 0.05 && Math.random() > 0.65) {
+                        vinylTick.triggerAttackRelease('64n', undefined, 0.2 + Math.random() * 0.45);
+                    }
+                }, 120);
+
+                // 8. Deep Brown Noise Blanket
+                gains.brown = new Tone.Gain(state.mix.brown * 0.28).connect(masterComp);
+                const brownFilter = new Tone.Filter(320, 'lowpass').connect(gains.brown);
+                new Tone.Noise('brown').connect(brownFilter).start();
+
+                initialized = true;
+            }
+
+            function syncMixerGains() {
+                if (!initialized) return;
+                const scale = state.audioActive ? 1 : 0;
+                if (gains.rain) gains.rain.gain.rampTo(state.mix.rain * 0.22 * scale, 0.15);
+                if (gains.thunder) gains.thunder.gain.rampTo(state.mix.thunder * 0.4 * scale, 0.15);
+                if (gains.fire) gains.fire.gain.rampTo(state.mix.fire * 0.25 * scale, 0.15);
+                if (gains.ocean) gains.ocean.gain.rampTo(state.mix.ocean * 0.30 * scale, 0.15);
+                if (gains.wind) gains.wind.gain.rampTo(state.mix.wind * 0.18 * scale, 0.15);
+                if (gains.bowl) gains.bowl.gain.rampTo(state.mix.bowl * 0.22 * scale, 0.15);
+                if (gains.vinyl) gains.vinyl.gain.rampTo(state.mix.vinyl * 0.14 * scale, 0.15);
+                if (gains.brown) gains.brown.gain.rampTo(state.mix.brown * 0.28 * scale, 0.15);
+            }
+
+            // Audio Start / Pause Button
+            const audioToggleBtn = document.getElementById('audioToggleBtn');
+            const liveDot = document.getElementById('liveDot');
+
+            audioToggleBtn.addEventListener('click', async () => {
+                if (!initialized) await initAudioEngine();
+                state.audioActive = !state.audioActive;
+                syncMixerGains();
+
+                if (state.audioActive) {
+                    audioToggleBtn.textContent = '❚❚ Pause Audio';
+                    liveDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399] animate-pulse';
+                } else {
+                    audioToggleBtn.textContent = '▶ Start Audio';
+                    liveDot.className = 'w-2.5 h-2.5 rounded-full bg-zinc-500';
+                }
+            });
+
+            // Bind All 8 Sliders
+            document.querySelectorAll('.mix-slider').forEach(slider => {
+                slider.addEventListener('input', (e) => {
+                    const key = e.target.dataset.sound;
+                    const val = parseFloat(e.target.value);
+                    state.mix[key] = val;
+                    document.getElementById(`val-${key}`).textContent = `${Math.round(val * 100)}%`;
+                    syncMixerGains();
+                });
+            });
+
+            // Quick Mood Presets
+            const presets = {
+                storm: { rain: 0.78, thunder: 0.45, fire: 0, ocean: 0, wind: 0.30, bowl: 0, vinyl: 0.15, brown: 0.25 },
+                sleep: { rain: 0.35, thunder: 0, fire: 0, ocean: 0.45, wind: 0.15, bowl: 0.20, vinyl: 0, brown: 0.55 },
+                camp: { rain: 0, thunder: 0, fire: 0.80, ocean: 0, wind: 0.35, bowl: 0, vinyl: 0.25, brown: 0.15 },
+                zen: { rain: 0.20, thunder: 0, fire: 0, ocean: 0.25, wind: 0.40, bowl: 0.65, vinyl: 0, brown: 0.10 },
+                mute: { rain: 0, thunder: 0, fire: 0, ocean: 0, wind: 0, bowl: 0, vinyl: 0, brown: 0 }
+            };
+
+            function applyPreset(name) {
+                const p = presets[name];
+                if (!p) return;
+                Object.keys(p).forEach(k => {
+                    state.mix[k] = p[k];
+                    const sl = document.getElementById(`mix-${k}`);
+                    const lb = document.getElementById(`val-${k}`);
+                    if (sl) sl.value = p[k];
+                    if (lb) lb.textContent = `${Math.round(p[k] * 100)}%`;
+                });
+                syncMixerGains();
+            }
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+            });
+
+            // ---------------------------------------------------------
+            // 2. ENVIRONMENT SWITCHER, UI HIDE & FULLSCREEN TOGGLE
+            // ---------------------------------------------------------
+            document.querySelectorAll('.env-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.env-btn').forEach(b => {
+                        b.classList.remove('bg-white', 'text-zinc-950', 'font-semibold');
+                        b.classList.add('text-zinc-200', 'hover:bg-white/10');
+                    });
+                    btn.classList.remove('text-zinc-200', 'hover:bg-white/10');
+                    btn.classList.add('bg-white', 'text-zinc-950', 'font-semibold');
+                    state.env = btn.dataset.env;
+                });
+            });
+
+            const topBar = document.getElementById('topBar');
+            const mixerDock = document.getElementById('mixerDock');
+            const restoreUiBtn = document.getElementById('restoreUiBtn');
+
+            function setUiVisibility(hidden) {
+                state.uiHidden = hidden;
+                topBar.classList.toggle('ui-hidden', hidden);
+                mixerDock.classList.toggle('ui-hidden', hidden);
+                restoreUiBtn.style.opacity = hidden ? '1' : '0';
+                restoreUiBtn.style.pointerEvents = hidden ? 'auto' : 'none';
+            }
+
+            document.getElementById('hideUiBtn').addEventListener('click', () => setUiVisibility(true));
+            restoreUiBtn.addEventListener('click', () => setUiVisibility(false));
+
+            document.getElementById('fullscreenBtn').addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            });
+
+            // ---------------------------------------------------------
+            // 3. 5 FULL-SCREEN CALMING VISUAL ENVIRONMENTS
+            // ---------------------------------------------------------
+            // Pre-seeded particles for silky 60fps performance
+            const rainDrops = Array.from({ length: 140 }, () => ({
+                x: Math.random(),
+                y: Math.random(),
+                speed: 0.012 + Math.random() * 0.014,
+                len: 14 + Math.random() * 18,
+                alpha: 0.15 + Math.random() * 0.35
+            }));
+
+            const embers = Array.from({ length: 80 }, () => ({
+                x: 0.5 + (Math.random() - 0.5) * 0.35,
+                y: Math.random(),
+                vy: -0.0015 - Math.random() * 0.0035,
+                size: 1.5 + Math.random() * 3.5,
+                drift: Math.random() * Math.PI * 2,
+                alpha: 0.35 + Math.random() * 0.65
+            }));
+
+            const fireflies = Array.from({ length: 48 }, () => ({
+                x: Math.random(),
+                y: Math.random() * 0.85,
+                phase: Math.random() * Math.PI * 2,
+                speed: 0.35 + Math.random() * 0.55,
+                size: 2 + Math.random() * 3
+            }));
+
+            const stars = Array.from({ length: 160 }, () => ({
+                x: Math.random(),
+                y: Math.random(),
+                r: 0.7 + Math.random() * 1.9,
+                twinkle: Math.random() * Math.PI * 2
+            }));
+
+            function drawRainEnv(t) {
+                const grad = ctx.createLinearGradient(0, 0, 0, height);
+                grad.addColorStop(0, '#070b14');
+                grad.addColorStop(0.65, '#0f172a');
+                grad.addColorStop(1, '#09101c');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Soft Distant City / Twilight Bokeh Orbs
+                const orbs = [
+                    { x: 0.2, y: 0.35, r: 160, c: 'rgba(56, 189, 248, 0.08)' },
+                    { x: 0.78, y: 0.28, r: 210, c: 'rgba(129, 140, 248, 0.07)' },
+                    { x: 0.5, y: 0.6, r: 240, c: 'rgba(14, 165, 233, 0.05)' }
+                ];
+                orbs.forEach(o => {
+                    const og = ctx.createRadialGradient(o.x * width, o.y * height, 5, o.x * width, o.y * height, o.r);
+                    og.addColorStop(0, o.c);
+                    og.addColorStop(1, 'transparent');
+                    ctx.fillStyle = og;
+                    ctx.fillRect(0, 0, width, height);
+                });
+
+                // Subtle lightning flash
+                if (state.lightningAlpha > 0.005) {
+                    ctx.fillStyle = `rgba(224, 242, 254, ${state.lightningAlpha})`;
+                    ctx.fillRect(0, 0, width, height);
+                    state.lightningAlpha *= 0.92;
+                }
+
+                // Diagonal falling rain streaks
+                ctx.lineWidth = 1.25;
+                rainDrops.forEach(d => {
+                    d.y += d.speed;
+                    d.x -= d.speed * 0.12;
+                    if (d.y > 1.05) { d.y = -0.05; d.x = Math.random() * 1.15; }
+                    const px = d.x * width;
+                    const py = d.y * height;
+                    ctx.strokeStyle = `rgba(186, 230, 253, ${d.alpha})`;
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(px - d.len * 0.14, py + d.len);
+                    ctx.stroke();
+                });
+            }
+
+            function drawCampfireEnv(t) {
+                const grad = ctx.createLinearGradient(0, 0, 0, height);
+                grad.addColorStop(0, '#09070d');
+                grad.addColorStop(0.55, '#1a0e0c');
+                grad.addColorStop(1, '#2d1408');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Warm Breathing Hearth Glow
+                const pulse = 0.9 + Math.sin(t * 2.6) * 0.08 + Math.cos(t * 4.1) * 0.04;
+                const glow = ctx.createRadialGradient(width * 0.5, height * 0.85, 20, width * 0.5, height * 0.85, Math.max(width, height) * 0.55 * pulse);
+                glow.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+                glow.addColorStop(0.35, 'rgba(234, 88, 12, 0.18)');
+                glow.addColorStop(1, 'transparent');
+                ctx.fillStyle = glow;
+                ctx.fillRect(0, 0, width, height);
+
+                // Rising Glowing Embers
+                embers.forEach(e => {
+                    e.y += e.vy;
+                    if (e.y < -0.05) {
+                        e.y = 1.02;
+                        e.x = 0.5 + (Math.random() - 0.5) * 0.35;
+                    }
+                    const ex = (e.x + Math.sin(t * 1.4 + e.drift) * 0.025) * width;
+                    const ey = e.y * height;
+                    const fade = Math.max(0, e.y);
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, e.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(253, 186, 116, ${e.alpha * fade})`;
+                    ctx.shadowColor = '#f97316';
+                    ctx.shadowBlur = 12;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                });
+            }
+
+            function drawOceanEnv(t) {
+                const grad = ctx.createLinearGradient(0, 0, 0, height);
+                grad.addColorStop(0, '#04121f');
+                grad.addColorStop(0.45, '#072a3e');
+                grad.addColorStop(1, '#083a4a');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Soft Moonlight Reflection Column
+                const moonX = width * 0.5;
+                const mg = ctx.createRadialGradient(moonX, height * 0.25, 10, moonX, height * 0.25, 220);
+                mg.addColorStop(0, 'rgba(224, 242, 254, 0.28)');
+                mg.addColorStop(1, 'transparent');
+                ctx.fillStyle = mg;
+                ctx.fillRect(0, 0, width, height);
+
+                // 5 Layered Rolling Translucent Ocean Waves
+                for (let layer = 0; layer < 5; layer++) {
+                    const baseH = height * (0.48 + layer * 0.11);
+                    ctx.beginPath();
+                    ctx.moveTo(0, height);
+                    for (let x = 0; x <= width; x += 24) {
+                        const y = baseH +
+                            Math.sin(x * 0.004 + t * (0.45 + layer * 0.1) + layer * 1.4) * (18 + layer * 4) +
+                            Math.cos(x * 0.008 - t * 0.35 + layer) * 10;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.lineTo(width, height);
+                    ctx.closePath();
+
+                    const alpha = 0.22 + layer * 0.12;
+                    ctx.fillStyle = layer % 2 === 0
+                        ? `rgba(14, 116, 144, ${alpha})`
+                        : `rgba(8, 145, 178, ${alpha})`;
+                    ctx.fill();
+                    ctx.strokeStyle = `rgba(186, 230, 253, ${0.18 + layer * 0.04})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                }
+            }
+
+            function drawForestEnv(t) {
+                const grad = ctx.createLinearGradient(0, 0, 0, height);
+                grad.addColorStop(0, '#07140f');
+                grad.addColorStop(0.6, '#0d261c');
+                grad.addColorStop(1, '#081811');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Swaying Soft Bamboo Silhouettes
+                const count = 14;
+                for (let i = 0; i < count; i++) {
+                    const baseX = (i / (count - 1)) * width;
+                    const sway = Math.sin(t * 0.55 + i * 0.9) * 18;
+                    ctx.strokeStyle = i % 2 === 0 ? 'rgba(16, 70, 50, 0.55)' : 'rgba(6, 48, 34, 0.65)';
+                    ctx.lineWidth = 14 + (i % 3) * 8;
+                    ctx.beginPath();
+                    ctx.moveTo(baseX, height);
+                    ctx.quadraticCurveTo(baseX + sway * 0.5, height * 0.5, baseX + sway, 0);
+                    ctx.stroke();
+                }
+
+                // Glowing Drifting Fireflies
+                fireflies.forEach(f => {
+                    const fx = (f.x + Math.sin(t * f.speed + f.phase) * 0.04) * width;
+                    const fy = (f.y + Math.cos(t * f.speed * 0.7 + f.phase) * 0.03) * height;
+                    const glow = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.4 + f.phase));
+                    ctx.beginPath();
+                    ctx.arc(fx, fy, f.size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(190, 242, 100, ${glow})`;
+                    ctx.shadowColor = '#a3e635';
+                    ctx.shadowBlur = 14;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                });
+            }
+
+            function drawCosmosEnv(t) {
+                ctx.fillStyle = '#04040a';
+                ctx.fillRect(0, 0, width, height);
+
+                // Slow Breathing Nebula Clouds
+                const n1 = ctx.createRadialGradient(width * 0.3, height * 0.4, 20, width * 0.3, height * 0.4, width * 0.45);
+                n1.addColorStop(0, 'rgba(139, 92, 246, 0.22)');
+                n1.addColorStop(1, 'transparent');
+                ctx.fillStyle = n1;
+                ctx.fillRect(0, 0, width, height);
+
+                const n2 = ctx.createRadialGradient(width * 0.72, height * 0.55, 20, width * 0.72, height * 0.55, width * 0.42);
+                n2.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+                n2.addColorStop(1, 'transparent');
+                ctx.fillStyle = n2;
+                ctx.fillRect(0, 0, width, height);
+
+                // Twinkling Deep Space Starfield
+                stars.forEach(s => {
+                    const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.8 + s.twinkle));
+                    ctx.beginPath();
+                    ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(241, 245, 249, ${alpha})`;
+                    ctx.fill();
+                });
+            }
+
+            let startTime = performance.now();
+
+            function animate(now) {
+                const t = (now - startTime) * 0.001;
+
+                if (state.env === 'rain') drawRainEnv(t);
+                else if (state.env === 'campfire') drawCampfireEnv(t);
+                else if (state.env === 'ocean') drawOceanEnv(t);
+                else if (state.env === 'forest') drawForestEnv(t);
+                else drawCosmosEnv(t);
+
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

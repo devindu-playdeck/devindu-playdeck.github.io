@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Liquid Glass Simulator — iPhone & MacBook</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.14);
+            --glass-border: rgba(255, 255, 255, 0.28);
+            --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            --glass-blur: 28px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+            background: #06070a;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated Studio Wallpapers (Matching Liquid Glass Playground) */
+        .wallpaper-sequoia {
+            background:
+                radial-gradient(circle at 20% 25%, rgba(251, 191, 36, 0.72), transparent 45%),
+                radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.65), transparent 48%),
+                radial-gradient(circle at 55% 15%, rgba(244, 63, 94, 0.62), transparent 50%),
+                linear-gradient(135deg, #0b1026 0%, #3b1c6d 42%, #9a2a47 74%, #0f172a 100%);
+            background-size: 160% 160%;
+            animation: driftBg 18s ease-in-out infinite alternate;
+        }
+
+        .wallpaper-aurora {
+            background:
+                radial-gradient(circle at 18% 72%, rgba(20, 184, 166, 0.8), transparent 48%),
+                radial-gradient(circle at 82% 24%, rgba(99, 102, 241, 0.8), transparent 50%),
+                radial-gradient(circle at 52% 85%, rgba(236, 72, 153, 0.65), transparent 45%),
+                linear-gradient(160deg, #050814 0%, #0d213d 50%, #160c2e 100%);
+            background-size: 160% 160%;
+            animation: driftBg 16s ease-in-out infinite alternate;
+        }
+
+        .wallpaper-graphite {
+            background:
+                radial-gradient(circle at 30% 20%, rgba(148, 163, 184, 0.45), transparent 42%),
+                radial-gradient(circle at 75% 80%, rgba(56, 189, 248, 0.3), transparent 48%),
+                linear-gradient(145deg, #0f172a 0%, #1e293b 50%, #090d16 100%);
+        }
+
+        @keyframes driftBg {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        /* Signature Liquid Glass Material */
+        .liquid-glass {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.14) 100%);
+            backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            box-shadow:
+                inset 0 1px 1px rgba(255, 255, 255, 0.55),
+                inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+                0 14px 36px rgba(0, 0, 0, 0.32);
+        }
+
+        .liquid-glass-dark {
+            background: linear-gradient(145deg, rgba(18, 22, 34, 0.58) 0%, rgba(10, 12, 20, 0.42) 100%);
+            backdrop-filter: blur(32px) saturate(190%);
+            -webkit-backdrop-filter: blur(32px) saturate(190%);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.26),
+                0 22px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Deep Layered App Icon Container */
+        .apple-icon {
+            position: relative;
+            border-radius: 22.5%;
+            overflow: hidden;
+            box-shadow:
+                0 10px 20px -4px rgba(0, 0, 0, 0.45),
+                0 2px 6px rgba(0, 0, 0, 0.25),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.55),
+                inset 0 -2px 4px rgba(0, 0, 0, 0.28);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+            cursor: pointer;
+        }
+        .apple-icon:hover {
+            transform: translateY(-3px) scale(1.06);
+            box-shadow:
+                0 16px 26px -4px rgba(0, 0, 0, 0.55),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.72);
+        }
+        .apple-icon:active {
+            transform: scale(0.92);
+        }
+        .apple-icon::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(155deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.02) 45%, transparent 100%);
+            pointer-events: none;
+        }
+
+        /* Hardware Frames */
+        .iphone-bezel {
+            border-radius: 56px;
+            background: linear-gradient(145deg, #4b505a 0%, #1d1f24 22%, #111317 75%, #3f444e 100%);
+            padding: 11px;
+            box-shadow:
+                0 40px 100px rgba(0, 0, 0, 0.85),
+                0 0 0 1.5px rgba(255, 255, 255, 0.22),
+                inset 0 0 0 2px #050608;
+        }
+
+        .macbook-lid {
+            border-radius: 26px 26px 10px 10px;
+            background: linear-gradient(180deg, #2b2e36 0%, #14161a 100%);
+            padding: 11px 11px 16px 11px;
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 35px 90px rgba(0, 0, 0, 0.85);
+        }
+
+        .macbook-base {
+            height: 18px;
+            margin: 0 -22px;
+            border-radius: 4px 4px 18px 18px;
+            background: linear-gradient(180deg, #6b7280 0%, #374151 35%, #1f2937 100%);
+            box-shadow:
+                0 22px 40px rgba(0, 0, 0, 0.7),
+                inset 0 1px 0 rgba(255, 255, 255, 0.55);
+            position: relative;
+        }
+        .macbook-notch-lip {
+            width: 110px;
+            height: 6px;
+            margin: 0 auto;
+            border-radius: 0 0 8px 8px;
+            background: linear-gradient(180deg, #1f2937, #4b5563);
+        }
+
+        /* Specular Sweeping Glint */
+        .glint-sweep {
+            position: relative;
+            overflow: hidden;
+        }
+        .glint-sweep::before {
+            content: "";
+            position: absolute;
+            top: -60%;
+            left: -60%;
+            width: 220%;
+            height: 220%;
+            background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.2) 50%, transparent 58%);
+            transform: translateX(-30%) translateY(-10%);
+            animation: sheenMove 9s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes sheenMove {
+            0%, 100% { transform: translateX(-38%) translateY(-12%); }
+            50% { transform: translateX(28%) translateY(8%); }
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 99px; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-4 sm:p-6">
+
+    <!-- Top Studio Controller Bar -->
+    <header class="w-full max-w-7xl flex flex-wrap items-center justify-between gap-4 mb-6 z-30">
+        <div class="flex items-center gap-3">
+            <!-- Apple Logo SVG with Glass Depth -->
+            <div class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center">
+                <svg viewBox="0 0 24 24" class="w-5 h-5 fill-white drop-shadow" aria-hidden="true">
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.59.68-1.11 1.78-.97 2.84 1.04.08 2.09-.52 2.73-1.3z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="text-[10px] uppercase tracking-[0.2em] text-white/50 font-semibold">Liquid Glass UI Suite</div>
+                <h1 class="text-base sm:text-lg font-bold tracking-tight">iPhone &amp; MacBook Simulator</h1>
+            </div>
+        </div>
+
+        <!-- Device Mode Switcher -->
+        <div class="flex items-center p-1 rounded-full liquid-glass gap-1">
+            <button id="modeDual" class="mode-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-black transition">
+                Dual View
+            </button>
+            <button id="modeIphone" class="mode-btn px-4 py-1.5 rounded-full text-xs font-semibold text-white/80 hover:text-white transition">
+                iPhone 17 Pro
+            </button>
+            <button id="modeMac" class="mode-btn px-4 py-1.5 rounded-full text-xs font-semibold text-white/80 hover:text-white transition">
+                MacBook Pro
+            </button>
+        </div>
+
+        <!-- Wallpaper Switcher -->
+        <div class="flex items-center gap-2">
+            <button data-wp="sequoia" class="wp-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-black transition">Sequoia</button>
+            <button data-wp="aurora" class="wp-btn px-3.5 py-1.5 rounded-full text-xs font-semibold liquid-glass text-white/85 hover:text-white transition">Aurora</button>
+            <button data-wp="graphite" class="wp-btn px-3.5 py-1.5 rounded-full text-xs font-semibold liquid-glass text-white/85 hover:text-white transition">Graphite</button>
+        </div>
+    </header>
+
+    <!-- Main Simulator Stage -->
+    <main id="stage" class="w-full max-w-7xl flex-1 flex flex-col lg:flex-row items-center justify-center gap-10 lg:gap-12 py-2">
+
+        <!-- ==================== IPHONE SIMULATOR ==================== -->
+        <section id="iphoneContainer" class="flex flex-col items-center shrink-0 transition-all duration-500">
+            <div class="iphone-bezel relative w-[332px] h-[680px]">
+                <!-- Screen -->
+                <div id="iphoneScreen" class="wallpaper-sequoia glint-sweep relative w-full h-full rounded-[45px] overflow-hidden flex flex-col justify-between p-4">
+
+                    <!-- Top Status Bar & Dynamic Island -->
+                    <div class="relative z-20 flex items-center justify-between px-2 pt-0.5 text-[13px] font-semibold">
+                        <span id="iphoneTime" class="tracking-tight drop-shadow">9:41</span>
+                        <!-- Signal, Wi-Fi, Battery SVGs -->
+                        <div id="statusIcons" class="flex items-center gap-1.5 drop-shadow"><span id="stExtra" class="text-[10px]"></span>
+                            <svg class="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24"><rect x="2" y="14" width="3" height="6" rx="1"/><rect x="7" y="10" width="3" height="10" rx="1"/><rect x="12" y="6" width="3" height="14" rx="1"/><rect x="17" y="3" width="3" height="17" rx="1"/></svg>
+                            <svg class="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24"><path d="M12 18.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm-4.95-2.12a7 7 0 019.9 0l-1.41 1.41a5 5 0 00-7.08 0l-1.41-1.41zm-3.54-3.54a12 12 0 0116.98 0l-1.42 1.42a10 10 0 00-14.14 0l-1.42-1.42z"/></svg>
+                            <svg class="w-5 h-3.5" viewBox="0 0 26 14" fill="none"><rect x="1" y="2" width="21" height="10" rx="3" stroke="white" stroke-width="1.5"/><rect x="3" y="4" width="15" height="6" rx="1.5" fill="white"/><path d="M24 5v4" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+                        </div>
+                    </div>
+
+                    <div id="torch"></div><div id="dim"></div>
+<button id="pull" aria-label="Open Control Center"></button>
+<div id="cc" role="dialog" aria-label="Control Center"><div class="ccg">
+ <div class="mod big four">
+  <button class="t" data-k="air" style="--c:#ff9f0a" aria-label="Airplane Mode">✈︎</button><button class="t on" data-k="drop" style="--c:#0a84ff" aria-label="AirDrop">◎</button>
+  <button class="t on" data-k="wifi" style="--c:#0a84ff" aria-label="Wi-Fi"></button><button class="t on" data-k="bt" style="--c:#0a84ff" aria-label="Bluetooth"></button></div>
+ <div class="mod big media"><b id="song">Glass Horizon</b><small>Studio Sessions</small><div><button data-s="-1" aria-label="Previous">⏮︎</button><button id="play" aria-label="Play">▶︎</button><button data-s="1" aria-label="Next">⏭︎</button></div></div>
+ <button class="mod t r" data-k="lock" style="--c:#ff453a" aria-label="Rotation Lock"></button><button class="mod t r" data-k="mirror" style="--c:#0a84ff" aria-label="Screen Mirroring"></button>
+ <div class="mod sl" id="bri" role="slider" tabindex="0" aria-label="Brightness"><i></i><span>☀︎</span></div><div class="mod sl" id="vol" role="slider" tabindex="0" aria-label="Volume"><i></i><span></span></div>
+ <button class="mod t wide" data-k="focus" style="--c:#5e5ce6">☾&nbsp; Focus</button>
+ <button class="mod t r" data-k="torch" style="--c:#fff" aria-label="Flashlight"></button><button class="mod t r" data-k="timer" style="--c:#ff9f0a" aria-label="1 minute timer"></button>
+ <button class="mod t r" data-app="Calculator" aria-label="Calculator"></button><button class="mod t r" data-app="Camera" aria-label="Camera"></button>
+</div><div class="hint">Swipe up to close</div></div>
+<div id="island" role="button" tabindex="0" aria-label="Dynamic Island"><div class="live"><b id="liveT">Glass Horizon</b><small id="liveS">Studio Sessions</small><div class="eq"><u></u><u></u><u></u><u></u><u></u></div></div></div>
+<span id="lens" aria-hidden="true"></span>
+
+<!-- Home Screen Widgets & App Icons Grid -->
+                    <div class="relative z-10 flex-1 flex flex-col justify-start gap-4 mt-5">
+                        <!-- Top Row: Liquid Glass Weather Widget + Time Widget -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="liquid-glass rounded-[26px] p-3.5 flex flex-col justify-between h-[126px]">
+                                <div class="flex items-start justify-between">
+                                    <div>
+                                        <div class="text-[11px] font-semibold text-white/80">Cupertino</div>
+                                        <div class="text-3xl font-light tracking-tight leading-none mt-1">24°</div>
+                                    </div>
+                                    <!-- Layered Sun + Cloud SVG -->
+                                    <svg class="w-8 h-8 drop-shadow" viewBox="0 0 36 36">
+                                        <defs>
+                                            <linearGradient id="sunG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient>
+                                            <linearGradient id="cldG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>
+                                        </defs>
+                                        <circle cx="22" cy="12" r="7" fill="url(#sunG)"/>
+                                        <path d="M10 26h15a5 5 0 001-9.9 7 7 0 00-13.5-1.5A4.5 4.5 0 0010 26z" fill="url(#cldG)"/>
+                                    </svg>
+                                </div>
+                                <div class="text-[10px] font-medium text-white/80">Partly Cloudy • H:27° L:18°</div>
+                            </div>
+
+                            <div class="liquid-glass rounded-[26px] p-3.5 flex flex-col justify-between h-[126px]">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200">Now Playing</span>
+                                    <svg class="w-4 h-4 fill-white/80" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></svg>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-bold truncate">Spatial Horizon</div>
+                                    <div class="text-[10px] text-white/70 truncate">Apple Acoustic Lab</div>
+                                </div>
+                                <div class="w-full h-1 rounded-full bg-white/25 overflow-hidden">
+                                    <div class="w-2/3 h-full rounded-full bg-white"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4-Column Realistic Apple Icon Grid (Zero Emojis) -->
+                        <div class="grid grid-cols-4 gap-x-3 gap-y-4 px-1 pt-1" id="iosIconGrid"></div>
+                    </div>
+
+                    <!-- Floating Liquid Glass Dock -->
+                    <div class="relative z-10 mt-auto">
+                        <div class="liquid-glass rounded-[30px] p-2.5 flex items-center justify-around" id="iosDock"></div>
+                        <!-- Home Indicator Bar -->
+                        <div class="w-28 h-1 rounded-full bg-white/80 mx-auto mt-3 shadow"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-3 text-xs font-medium text-white/50">iPhone 17 Pro • Swipe down from the top for Control Center</div>
+        </section>
+
+        <!-- ==================== MACBOOK PRO SIMULATOR ==================== -->
+        <section id="macContainer" class="flex-1 w-full max-w-[780px] flex flex-col items-center transition-all duration-500">
+            <div class="w-full px-4 sm:px-6">
+                <div class="macbook-lid relative w-full aspect-[16/10.3] min-h-[360px] flex flex-col">
+                    <!-- Hardware Notch -->
+                    <div class="absolute top-[11px] left-1/2 -translate-x-1/2 w-[112px] h-[18px] bg-[#0b0d12] rounded-b-xl z-40 flex items-center justify-center">
+                        <div class="w-2 h-2 rounded-full bg-[#1e293b] border border-white/10"></div>
+                    </div>
+
+                    <!-- macOS Screen -->
+                    <div id="macScreen" class="wallpaper-sequoia glint-sweep relative w-full h-full rounded-[16px] overflow-hidden flex flex-col justify-between">
+
+                        <!-- Top macOS Menu Bar -->
+                        <div class="relative z-30 h-7 px-3.5 liquid-glass-dark border-0 border-b border-white/15 flex items-center justify-between text-[11px] font-medium">
+                            <div class="flex items-center gap-3.5">
+                                <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-white"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.59.68-1.11 1.78-.97 2.84 1.04.08 2.09-.52 2.73-1.3z"/></svg>
+                                <span class="font-bold">Finder</span>
+                                <span class="hidden sm:inline text-white/75">File</span>
+                                <span class="hidden sm:inline text-white/75">Edit</span>
+                                <span class="hidden sm:inline text-white/75">View</span>
+                                <span class="hidden sm:inline text-white/75">Window</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-white/85">
+                                <svg class="w-3.5 h-3.5 stroke-white fill-none" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>
+                                <svg class="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24"><path d="M12 18.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm-4.95-2.12a7 7 0 019.9 0l-1.41 1.41a5 5 0 00-7.08 0l-1.41-1.41zm-3.54-3.54a12 12 0 0116.98 0l-1.42 1.42a10 10 0 00-14.14 0l-1.42-1.42z"/></svg>
+                                <span id="macClock" class="font-semibold">Wed 9:41 AM</span>
+                            </div>
+                        </div>
+
+                        <!-- Desktop Canvas with Floating Liquid Glass Window -->
+                        <div class="relative flex-1 p-5 flex items-center justify-center">
+                            <!-- Active Liquid Glass macOS App Window -->
+                            <div id="macWindow" class="liquid-glass-dark w-full max-w-[520px] rounded-[22px] overflow-hidden border border-white/25 shadow-2xl transition-all duration-300">
+                                <!-- Window Title Bar -->
+                                <div class="h-10 px-4 border-b border-white/12 flex items-center justify-between bg-white/[0.04]">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-3 h-3 rounded-full bg-[#ff5f57] shadow-inner"></span>
+                                        <span class="w-3 h-3 rounded-full bg-[#febc2e] shadow-inner"></span>
+                                        <span class="w-3 h-3 rounded-full bg-[#28c840] shadow-inner"></span>
+                                    </div>
+                                    <div id="macWinTitle" class="text-xs font-semibold text-white/90 tracking-tight">Safari — Liquid Glass Showcase</div>
+                                    <div class="w-12 flex justify-end">
+                                        <svg class="w-4 h-4 stroke-white/70 fill-none" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                                    </div>
+                                </div>
+
+                                <!-- Window Body -->
+                                <div id="macWinBody" class="p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+                                    <div class="sm:col-span-2 space-y-2">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-sky-200">Spatial Optical Engine</span>
+                                        <h2 class="text-xl font-bold tracking-tight leading-snug">macOS Liquid Glass Architecture</h2>
+                                        <p class="text-xs text-white/75 leading-relaxed">
+                                            True depth-layered SVG iconography, specular rim reflections, and dynamic backdrop vibrancy synchronized across iPhone and MacBook.
+                                        </p>
+                                    </div>
+                                    <div class="liquid-glass rounded-2xl p-4 flex flex-col items-center justify-center gap-2 text-center">
+                                        <div class="text-2xl font-bold tracking-tight">60<span class="text-sm font-normal text-white/70">fps</span></div>
+                                        <div class="text-[10px] uppercase tracking-wider text-white/70 font-semibold">Optical Sync</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Floating macOS Liquid Glass Dock -->
+                        <div class="relative z-20 flex justify-center pb-2.5">
+                            <div id="macDock" class="liquid-glass rounded-[22px] px-3 py-2 flex items-center gap-2.5 sm:gap-3.5 shadow-2xl"></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Aluminum MacBook Lower Chassis -->
+                <div class="macbook-base">
+                    <div class="macbook-notch-lip"></div>
+                </div>
+            </div>
+            <div class="mt-4 text-xs font-medium text-white/50">MacBook Pro 16" • Click any Dock icon to switch window</div>
+        </section>
+
+    </main>
+
+    <!-- Footer Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full liquid-glass-dark text-xs font-semibold text-white/95 opacity-0 pointer-events-none transition-all duration-300 z-50">
+        Ready
+    </div>
+
+    <script>
+        /**
+         * Custom Layered SVG Icons with Depth, Gradients & Specular Highlights
+         * Zero emojis used anywhere in the application.
+         */
+        const ICON_DEFS = [
+            {
+                id: 'finder',
+                name: 'Finder',
+                bg: 'linear-gradient(180deg, #4f9cf9 0%, #1d6ef2 100%)',
+                svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M0 0h26c-4 14-2 22 4 28l-6 20H0V0z" fill="url(#fSplit)"/><defs><linearGradient id="fSplit" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#93c5fd"/></linearGradient></defs><path d="M16 14v5M32 14v5" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/><path d="M14 29c4.5 5 15.5 5 20 0" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`,
+                title: 'Finder — Recents',
+                desc: 'Browse your iCloud Drive, AirDrop transfers, and local macOS workspace seamlessly with translucent Liquid Glass sidebars.'
+            },
+            {
+                id: 'safari',
+                name: 'Safari',
+                bg: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 100%)',
+                svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="17" fill="#ffffff" fill-opacity="0.18" stroke="#ffffff" stroke-width="1.5"/><circle cx="24" cy="24" r="14" fill="none" stroke="white" stroke-dasharray="1.5 3.2" stroke-width="2" stroke-opacity="0.8"/><polygon points="24,24 33,15 26,26" fill="#ef4444"/><polygon points="24,24 15,33 22,22" fill="#f8fafc"/></svg>`,
+                title: 'Safari — Liquid Glass Showcase',
+                desc: 'Experience next-generation spatial web rendering with frosted refraction, crisp specular edges, and ultra-fluid scrolling.'
+            },
+            {
+                id: 'messages',
+                name: 'Messages',
+                bg: 'linear-gradient(180deg, #4ade80 0%, #16a34a 100%)',
+                svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M24 11c-9 0-16 5.6-16 12.5 0 3.7 2 7 5.2 9.3-.4 2.3-1.7 4.4-1.7 4.4s3.8-.3 6.6-2c1.8.5 3.8.8 5.9.8 9 0 16-5.6 16-12.5S33 11 24 11z" fill="#ffffff" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.2))"/></svg>`,
+                title: 'Messages — Spatial Threads',
+                desc: 'Pinned conversations float inside crystalline glass bubbles with real-time dynamic lighting.'
+            },
+            {
+                id: 'music',
+                name: 'Music',
+                bg: 'linear-gradient(180deg, #fb7185 0%, #e11d48 100%)',
+                svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M31 13v16.5a4.8 4.8 0 11-2.8-4.4V18.2l-10.4 2.4v12.1a4.8 4.8 0 11-2.8-4.4V15.5l16-3.7z" fill="#ffffff"/></svg>`,
+                title: 'Apple Music — Spatial Audio',
+                desc: 'Lossless Dolby Atmos soundscapes rendered with subtle animated glass visualizers.'
+            },
+            {
+                id: 'photos',
+                name: 'Photos',
+                bg: 'linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%)',
+                svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><g transform="translate(24,24)"><ellipse rx="4.5" ry="9" transform="rotate(0) translate(0,-8)" fill="#f97316" fill-opacity="0.88"/><ellipse rx="4.5" ry="9" transform="rotate(45) translate(0,-8)" fill="#eab308" fill-opacity="0.88"/><ellipse rx="4.5" ry="9" transform="rotate(90) translate(0,-8)" fill="#22c55e" fill-opacity="0.88"/><ellipse rx="4.5" ry="9" transform="rotate(135) translate(0,-8)" fill="#06b6d4" fill-opacity="0.88"/><ellipse rx="4.5" ry="9" transform="rotate(180) translate(0,-8)" fill="#3b82f6" fill-opacity="0.88"/><ellipse rx="4.5" ry="9" transform="rotate(225) translate(0,-8)" fill="#8b5cf6" fill-opacity="0.88"/><ellipse rx="4.5" ry="9" transform="rotate(270) translate(0,-8)" fill="#d946ef" fill-opacity="0.88"/><ellipse rx="4.5" ry="9" transform="rotate(315) translate(0,-8)" fill="#f43f5e" fill-opacity="0.88"/></g></svg>`,
+                title: 'Photos — Memory Library',
+                desc: 'Curated collections float behind frosted edge refraction layers for maximum color vibrancy.'
+            },
+            {
+                id: 'camera',
+                name: 'Camera',
+                bg: 'linear-gradient(180deg, #cbd5e1 0%, #64748b 100%)',
+                svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="9" y="15" width="30" height="21" rx="4" fill="#1e293b"/><path d="M18 15l2.5-4h7l2.5 4" fill="#1e293b"/><circle cx="24" cy="25.5" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><circle cx="24" cy="25.5" r="3.5" fill="#38bdf8" fill-opacity="0.7"/><circle cx="25.2" cy="24.2" r="1.2" fill="#ffffff"/></svg>`,
+                title: 'Camera — Pro Optics',
+                desc: 'Precision optical controls designed with subtle glass bezels and instant shutter response.'
+            },
+            {
+                id: 'mail',
+                name: 'Mail',
+                bg: 'linear-gradient(180deg, #60a5fa 0%, #2563eb 100%)',
+                svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="9" y="14" width="30" height="20" rx="3.5" fill="#ffffff"/><path d="M10 15.5l14 10.5 14-10.5" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
+                title: 'Mail — Smart Inbox',
+                desc: 'Categorized messages with luminous glass pill badges and distraction-free reading mode.'
+            },
+            {
+                id: 'settings',
+                name: 'Settings',
+                bg: 'linear-gradient(180deg, #94a3b8 0%, #475569 100%)',
+                svg: `<svg viewBox="0 0 48 48" class="w-full h-full"><circle cx="24" cy="24" r="11" fill="none" stroke="#1e293b" stroke-width="5"/><circle cx="24" cy="24" r="11" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-dasharray="4 3.5"/><circle cx="24" cy="24" r="5" fill="#0f172a"/></svg>`,
+                title: 'System Settings',
+                desc: 'Fine-tune Liquid Glass diffusion, refraction intensity, display brightness, and spatial audio profiles.'
+            }
+        ];
+
+        // Toast Helper
+        const toastEl = document.getElementById('toast');
+        let toastTimer = null;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2000);
+        }
+
+        // Update MacBook Window
+        function openMacApp(app) {
+            document.getElementById('macWinTitle').textContent = app.title;
+            document.getElementById('macWinBody').innerHTML = `
+                <div class="sm:col-span-2 space-y-2">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-semibold uppercase tracking-wider text-sky-200">Active Application</span>
+                    <h2 class="text-xl font-bold tracking-tight leading-snug">${app.name}</h2>
+                    <p class="text-xs text-white/75 leading-relaxed">${app.desc}</p>
+                </div>
+                <div class="liquid-glass rounded-2xl p-4 flex flex-col items-center justify-center gap-2">
+                    <div class="w-12 h-12 apple-icon" style="background:${app.bg}">${app.svg}</div>
+                    <div class="text-[10px] uppercase tracking-wider text-white/80 font-semibold">${app.name}</div>
+                </div>
+            `;
+            showToast(`Opened ${app.name} on MacBook Pro`);
+        }
+
+        // Build iPhone Home Screen Grid & Dock
+        const iosGrid = document.getElementById('iosIconGrid');
+        const iosDock = document.getElementById('iosDock');
+        const macDock = document.getElementById('macDock');
+
+        ICON_DEFS.forEach((app, idx) => {
+            // iPhone Grid Icon
+            const btn = document.createElement('button');
+            btn.className = 'flex flex-col items-center gap-1.5 focus:outline-none';
+            btn.innerHTML = `
+                <div class="apple-icon w-[54px] h-[54px]" style="background:${app.bg}">${app.svg}</div>
+                <span class="text-[10px] font-medium text-white drop-shadow">${app.name}</span>
+            `;
+            btn.onclick = () => {
+                openMacApp(app);
+                showToast(`Launched ${app.name} on iPhone`);
+            };
+            iosGrid.appendChild(btn);
+
+            // iPhone Dock (first 4 apps)
+            if (idx < 4) {
+                const dBtn = document.createElement('button');
+                dBtn.className = 'apple-icon w-[50px] h-[50px]';
+                dBtn.style.background = app.bg;
+                dBtn.innerHTML = app.svg;
+                dBtn.onclick = () => showToast(`Opened ${app.name}`);
+                iosDock.appendChild(dBtn);
+            }
+
+            // MacBook Dock (all 8 apps)
+            const mBtn = document.createElement('button');
+            mBtn.className = 'apple-icon w-[36px] h-[36px] sm:w-[42px] sm:h-[42px] shrink-0';
+            mBtn.style.background = app.bg;
+            mBtn.title = app.name;
+            mBtn.innerHTML = app.svg;
+            mBtn.onclick = () => openMacApp(app);
+            macDock.appendChild(mBtn);
+        });
+
+        // Live Clock Sync
+        function updateClocks() {
+            const now = new Date();
+            const hh = now.getHours() % 12 || 12;
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ampm = now.getHours() >= 12 ? 'PM' : 'AM';
+            const day = now.toLocaleDateString('en-US', { weekday: 'short' });
+            document.getElementById('iphoneTime').textContent = `${hh}:${mm}`;
+            document.getElementById('macClock').textContent = `${day} ${hh}:${mm} ${ampm}`;
+        }
+        updateClocks();
+        setInterval(updateClocks, 15000);
+
+        // Wallpaper Switcher
+        const iphoneScreen = document.getElementById('iphoneScreen');
+        const macScreen = document.getElementById('macScreen');
+        document.querySelectorAll('.wp-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const wp = btn.dataset.wp;
+                document.querySelectorAll('.wp-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-black');
+                    b.classList.add('liquid-glass', 'text-white/85');
+                });
+                btn.classList.remove('liquid-glass', 'text-white/85');
+                btn.classList.add('bg-white', 'text-black');
+
+                ['wallpaper-sequoia', 'wallpaper-aurora', 'wallpaper-graphite'].forEach(c => {
+                    iphoneScreen.classList.remove(c);
+                    macScreen.classList.remove(c);
+                });
+                iphoneScreen.classList.add(`wallpaper-${wp}`);
+                macScreen.classList.add(`wallpaper-${wp}`);
+            });
+        });
+
+        // Device Mode Switcher
+        const iphoneContainer = document.getElementById('iphoneContainer');
+        const macContainer = document.getElementById('macContainer');
+        function setMode(activeId) {
+            document.querySelectorAll('.mode-btn').forEach(b => {
+                b.classList.remove('bg-white', 'text-black');
+                b.classList.add('text-white/80');
+            });
+            const activeBtn = document.getElementById(activeId);
+            activeBtn.classList.remove('text-white/80');
+            activeBtn.classList.add('bg-white', 'text-black');
+
+            if (activeId === 'modeDual') {
+                iphoneContainer.classList.remove('hidden');
+                macContainer.classList.remove('hidden');
+            } else if (activeId === 'modeIphone') {
+                iphoneContainer.classList.remove('hidden');
+                macContainer.classList.add('hidden');
+            } else {
+                iphoneContainer.classList.add('hidden');
+                macContainer.classList.remove('hidden');
+            }
+        }
+        document.getElementById('modeDual').addEventListener('click', () => setMode('modeDual'));
+        document.getElementById('modeIphone').addEventListener('click', () => setMode('modeIphone'));
+        document.getElementById('modeMac').addEventListener('click', () => setMode('modeMac'));
+    </script>
+<style>
+.iphone-bezel::before,.iphone-bezel::after{content:"";position:absolute;width:4px;background:linear-gradient(90deg,#5b606b,#25272d);border-radius:3px}
+.iphone-bezel::before{left:-4px;top:130px;height:34px;box-shadow:0 56px 0 #3c4049,0 56px 0 1px #3c4049,0 126px 0 #3c4049;height:52px}
+.iphone-bezel::after{right:-4px;top:190px;height:92px}
+#island{position:absolute;z-index:50;top:11px;left:50%;transform:translateX(-50%);width:108px;height:31px;border-radius:20px;background:#000;overflow:hidden;cursor:pointer;touch-action:none;transition:width .45s cubic-bezier(.3,1.25,.5,1),height .45s cubic-bezier(.3,1.25,.5,1),border-radius .3s}
+#island.open{width:286px;height:132px;border-radius:40px}
+.live{width:286px;position:absolute;left:50%;transform:translateX(-50%);top:44px;padding:0 24px;opacity:0;transition:.2s}
+#island.open .live{opacity:1}.live b,.live small{display:block;font-size:13px}.live small{color:#999}
+.eq{display:flex;gap:3px;height:20px;align-items:end;margin-top:8px}.eq u{width:4px;height:5px;background:#32d74b;border-radius:2px}
+.playing .eq u{animation:eq .6s infinite alternate}.eq u:nth-child(even){animation-delay:-.3s!important}@keyframes eq{to{height:20px}}
+#lens{position:absolute;z-index:51;top:20px;left:calc(50% + 25px);width:13px;height:13px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 30%,#3b5b8c 0 12%,#0b1220 40%,#010203 70%);box-shadow:0 0 0 1px #15171c}
+#pull{position:absolute;z-index:35;inset:0 0 auto;height:52px;cursor:grab;touch-action:none}
+#cc{position:absolute;inset:0;z-index:40;padding:74px 20px 20px;visibility:hidden;background:rgba(8,10,20,.38);backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);touch-action:none;user-select:none}
+.ccg{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:61px;gap:12px}
+.mod{background:rgba(255,255,255,.14);border-radius:28px;box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 1px rgba(255,255,255,.12);position:relative;overflow:hidden}
+.big{grid-area:span 2/span 2}.wide{grid-column:span 2;font-size:12px;font-weight:600}.r{border-radius:50%}
+.t{font-size:20px;transition:transform .15s,background .2s}.t:active{transform:scale(.9)}.four{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.four .t{border-radius:50%;background:rgba(255,255,255,.14)}.t.on{background:var(--c)!important}.t.on[data-k=torch]{color:#000}
+.media{padding:14px;text-align:center}.media b,.media small{display:block;font-size:12px}.media small{color:#ffffff99;font-size:10px}.media div{display:flex;justify-content:space-between;margin-top:22px;font-size:18px}
+.sl{grid-row:span 2;cursor:ns-resize}.sl i{position:absolute;inset:auto 0 0;background:#fffffff0}.sl span{position:absolute;bottom:12px;width:100%;text-align:center;color:#666;font-size:18px}
+.hint{text-align:center;font-size:11px;color:#fff9;margin-top:40px}
+#dim,#torch{position:absolute;inset:0;pointer-events:none}#dim{z-index:49;background:#000;opacity:0}#torch{z-index:5;opacity:0;background:radial-gradient(circle at 50% 100%,#fff8d0aa,transparent 65%)}
+.wpbar{display:flex;gap:8px;margin-top:10px}.wpbar button{font-size:12px;font-weight:600;padding:6px 12px;border-radius:99px;background:#ffffff1f;border:1px solid #ffffff40}
+.custom{background-size:cover!important;background-position:center!important;animation:none!important}
+</style>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),scr=$('iphoneScreen'),cc=$('cc'),isl=$('island');
+let p=0,start=null,moved=false;
+function draw(v,anim){p=Math.max(0,Math.min(1,v));cc.style.transition=anim?'transform .4s cubic-bezier(.2,.9,.3,1),opacity .3s,visibility .4s':'none';
+ cc.style.visibility=p?'visible':'hidden';cc.style.opacity=Math.min(1,p*1.6);cc.style.transform=`translateY(${(p-1)*45}%) scale(${.92+p*.08})`;
+ $('statusIcons').parentElement.style.opacity=isl.classList.contains('open')&&!p?0:1;if(p)isl.classList.remove('open')}
+draw(0);
+for(const el of [$('pull'),isl,cc]){
+ el.addEventListener('pointerdown',e=>{if(e.target.closest('.mod'))return;start={y:e.clientY,p};moved=false;el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!start)return;const d=e.clientY-start.y;if(Math.abs(d)>6)moved=true;if(moved)draw(start.p+d/260)});
+ const end=()=>{if(!start)return;if(moved)draw(p>(start.p?.75:.25)?1:0,true);else if(el===isl){isl.classList.toggle('open');draw(0)}else if(el===cc)draw(0,true);start=null};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+$('pull').onkeydown=e=>{if(e.key==='Enter')draw(1,true)};
+isl.onkeydown=e=>{if(e.key==='Enter'){isl.classList.toggle('open');draw(0)}};
+addEventListener('keydown',e=>{if(e.key==='Escape'){draw(0,true);isl.classList.remove('open')}});
+
+const on=k=>document.querySelector(`[data-k="${k}"]`).classList.contains('on');
+const icons={wifi:'📶︎',bt:'ᛒ',lock:'🔒︎',mirror:'⧉',torch:'🔦︎',timer:'⏱︎'};
+for(const [k,v] of Object.entries(icons))document.querySelector(`[data-k="${k}"]`).textContent=v;
+document.querySelector('[data-app=Calculator]').textContent='🧮';document.querySelector('[data-app=Camera]').textContent='📷';
+let tick,left=0;
+function status(){const s=$('statusIcons').querySelectorAll('svg');s[0].style.display=on('air')?'none':'';s[1].style.display=on('wifi')?'':'none';
+ $('stExtra').textContent=(on('air')?'✈︎':'')+(on('focus')?'☾':'')+(on('lock')?'🔒︎':'');$('torch').style.opacity=+on('torch')}
+cc.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{b.classList.toggle('on');const k=b.dataset.k,a=b.classList.contains('on');
+ if(k==='air')['wifi','bt'].forEach(x=>document.querySelector(`[data-k="${x}"]`).classList.toggle('on',!a));
+ if(k==='timer'){clearInterval(tick);if(a){left=60;const run=()=>{$('liveT').textContent='Timer';$('liveS').textContent=`0:${String(left%60).padStart(2,'0')}`;if(left--<=0){clearInterval(tick);b.classList.remove('on');showToast('Timer done')}};run();tick=setInterval(run,1000);draw(0,true);isl.classList.add('open')}}
+ status()});
+cc.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>showToast(`Opened ${b.dataset.app}`));
+const songs=['Glass Horizon','Soft Refraction','Northern Light'];let n=0;
+cc.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{n=(n+ +b.dataset.s+3)%3;$('song').textContent=$('liveT').textContent=songs[n];$('liveS').textContent='Studio Sessions'});
+$('play').onclick=()=>{const a=scr.classList.toggle('playing');$('play').textContent=a?'⏸︎':'▶︎'};
+function slider(id,v,fn){const el=$(id),set=x=>{v=Math.max(0,Math.min(100,x));el.firstElementChild.style.height=v+'%';el.setAttribute('aria-valuenow',Math.round(v));fn(v)};
+ const at=e=>{const r=el.getBoundingClientRect();set((r.bottom-e.clientY)/r.height*100)};
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);at(e)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))at(e)};
+ el.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();set(v+(e.key==='ArrowUp'?10:-10))}};set(v)}
+slider('bri',90,v=>$('dim').style.opacity=(100-v)*.0065);
+slider('vol',55,v=>$('vol').lastElementChild.textContent=v?'🔊︎':'🔇︎');
+
+const screens=[scr,$('macScreen')];
+function setWp(t,file){if(!file||!file.type.startsWith('image/'))return showToast('Choose an image file');const r=new FileReader();r.onload=()=>{t.style.backgroundImage=`url("${r.result}")`;t.classList.add('custom')};r.readAsDataURL(file)}
+const clear=t=>{t.style.backgroundImage='';t.classList.remove('custom')};
+[['iphoneContainer',scr],['macContainer',screens[1]]].forEach(([c,t])=>{
+ const bar=document.createElement('div');bar.className='wpbar';bar.innerHTML='<button>Add wallpaper</button><button>Remove</button><input type="file" accept="image/*" hidden>';
+ const [add,rm,inp]=bar.children;add.onclick=()=>inp.click();rm.onclick=()=>clear(t);inp.onchange=()=>{setWp(t,inp.files[0]);inp.value=''};$(c).appendChild(bar);
+ t.addEventListener('dragover',e=>e.preventDefault());t.addEventListener('drop',e=>{e.preventDefault();setWp(t,e.dataTransfer.files[0])})});
+document.querySelectorAll('.wp-btn').forEach(b=>b.addEventListener('click',()=>screens.forEach(clear)));
+})();
+</script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swiss Tactile 3D Origami &amp; Paper Folding Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for 3D real-time folding mesh & studio rim lighting -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js for procedural crisp paper crease & rustle foley -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f3f1ec; /* Warm gallery museum paper */
+            color: #18181b;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-editorial {
+            font-family: 'Instrument Serif', serif;
+        }
+        .font-mono-swiss {
+            font-family: 'Space Mono', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* Minimalist Swiss Architectural Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(24, 24, 27, 0.14);
+            height: 4px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #18181b;
+            border: 2px solid #f3f1ec;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-[#f3f1ec]">
+
+    <!-- Swiss Editorial Gallery Header -->
+    <header class="w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 z-10 border-b border-zinc-300 pb-4">
+        <div class="flex items-baseline gap-4">
+            <span class="font-mono-swiss text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                FIG. 06 // KINETIC ORIGAMI
+            </span>
+            <h1 class="font-editorial text-2xl sm:text-4xl tracking-tight text-zinc-900">
+                Architectural Paper &amp; Miura-Ori Fold Studio
+            </h1>
+        </div>
+
+        <!-- Crease Pattern & Foley Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button data-fold="miura" class="fold-btn px-3.5 py-1.5 rounded-full text-xs font-mono-swiss font-bold uppercase bg-zinc-900 text-[#f3f1ec] transition">
+                Miura-Ori Pleat
+            </button>
+            <button data-fold="accordion" class="fold-btn px-3.5 py-1.5 rounded-full text-xs font-mono-swiss uppercase bg-zinc-200/80 hover:bg-zinc-300 text-zinc-800 transition">
+                Concertina Wave
+            </button>
+            <button data-fold="hyperbolic" class="fold-btn px-3.5 py-1.5 rounded-full text-xs font-mono-swiss uppercase bg-zinc-200/80 hover:bg-zinc-300 text-zinc-800 transition">
+                Saddle Paraboloid
+            </button>
+            <button id="paperSoundBtn" class="px-3.5 py-1.5 rounded-full text-xs font-mono-swiss uppercase border border-zinc-400 text-zinc-800 hover:bg-zinc-200 transition">
+                Paper Foley: OFF
+            </button>
+        </div>
+    </header>
+
+    <!-- Main 3D Illuminated Paper Stage -->
+    <main class="relative w-full max-w-7xl mx-auto my-4 flex-1 min-h-[56vh] sm:min-h-[64vh] rounded-[28px] bg-[#e9e5dc] border border-zinc-300/90 overflow-hidden shadow-[inset_0_2px_18px_rgba(0,0,0,0.06)]">
+        <canvas id="origamiCanvas"></canvas>
+
+        <!-- Minimalist Top-Left Spec Telemetry -->
+        <div class="pointer-events-none absolute top-4 left-5 flex flex-col gap-1 font-mono-swiss text-[10px] uppercase tracking-widest text-zinc-500">
+            <span>STOCK: 300 GSM COTTON RAG</span>
+            <span id="foldTelemetry" class="text-zinc-900 font-bold">COMPRESSION: 42%</span>
+        </div>
+
+        <!-- Paper Stock Color Swatches (Top-Right) -->
+        <div class="absolute top-4 right-5 flex items-center gap-2 bg-white/70 backdrop-blur-md px-3 py-1.5 rounded-full border border-zinc-300/80">
+            <span class="font-mono-swiss text-[9px] uppercase tracking-wider text-zinc-500 mr-1">Paper:</span>
+            <button data-paper="#faf8f3" class="paper-swatch w-4 h-4 rounded-full bg-[#faf8f3] border border-zinc-400 ring-2 ring-zinc-900" title="Warm Vellum"></button>
+            <button data-paper="#e35336" class="paper-swatch w-4 h-4 rounded-full bg-[#e35336] border border-black/10" title="Vermilion Card"></button>
+            <button data-paper="#24487a" class="paper-swatch w-4 h-4 rounded-full bg-[#24487a] border border-black/10" title="Prussian Blueprint"></button>
+            <button data-paper="#27272a" class="paper-swatch w-4 h-4 rounded-full bg-[#27272a] border border-black/10" title="Charcoal Graphite"></button>
+        </div>
+
+        <!-- Gesture Instruction Pill -->
+        <div id="stageHint" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-white/80 backdrop-blur-md border border-zinc-300 text-[11px] font-mono-swiss uppercase tracking-wider text-zinc-700 transition-opacity duration-500">
+            Drag to orbit 3D paper • Scrub fold compression below
+        </div>
+    </main>
+
+    <!-- Tactile Paper Physics & Lighting Inspector Dock -->
+    <section class="w-full max-w-7xl mx-auto z-10">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-5 rounded-2xl bg-white/80 backdrop-blur-md border border-zinc-300">
+
+            <!-- Fold Compression (0% Flat Sheet -> 100% Tightly Pleated) -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-swiss uppercase">
+                    <span class="text-zinc-500">Fold Compression</span>
+                    <span id="foldVal" class="font-bold text-zinc-900">42%</span>
+                </div>
+                <input id="foldSlider" type="range" min="0" max="0.92" step="0.01" value="0.42" class="w-full my-1.5">
+            </div>
+
+            <!-- Pleat Frequency (Crease Density) -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-swiss uppercase">
+                    <span class="text-zinc-500">Crease Density</span>
+                    <span id="freqVal" class="font-bold text-zinc-900">8 Folds</span>
+                </div>
+                <input id="freqSlider" type="range" min="4" max="16" step="2" value="8" class="w-full my-1.5">
+            </div>
+
+            <!-- Breeze / Kinetic Undulation -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-swiss uppercase">
+                    <span class="text-zinc-500">Airflow Breeze</span>
+                    <span id="windVal" class="font-bold text-zinc-900">0.25</span>
+                </div>
+                <input id="windSlider" type="range" min="0" max="1.0" step="0.05" value="0.25" class="w-full my-1.5">
+            </div>
+
+            <!-- Studio Key Light Angle -->
+            <div class="flex flex-col justify-between gap-2">
+                <div class="flex justify-between text-[11px] font-mono-swiss uppercase">
+                    <span class="text-zinc-500">Raking Light Angle</span>
+                    <span id="lightVal" class="font-bold text-zinc-900">45°</span>
+                </div>
+                <input id="lightSlider" type="range" min="-90" max="90" step="1" value="45" class="w-full my-1.5">
+            </div>
+
+        </div>
+    </section>
+
+    <script>
+        /**
+         * Swiss Tactile 3D Origami & Kinetic Paper Folding Engine (Three.js)
+         * -----------------------------------------------------------------
+         * Procedurally deforms a high-resolution faceted paper mesh using
+         * mathematical Miura-Ori tessellation, concertina pleats, and hyperbolic
+         * paraboloid saddle geometry with flat-shaded ridge highlights.
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('origamiCanvas');
+            const stageEl = canvas.parentElement;
+
+            // ---------------------------------------------------------
+            // 1. PROCEDURAL CRISP PAPER FOLEY AUDIO (Tone.js)
+            // ---------------------------------------------------------
+            let audioOn = false;
+            let paperFilter = null;
+            let paperSynth = null;
+            let lastRustleTime = 0;
+
+            async function toggleAudio() {
+                if (!audioOn) {
+                    await Tone.start();
+                    paperFilter = new Tone.Filter(2600, 'bandpass').toDestination();
+                    paperFilter.Q.value = 1.6;
+                    paperSynth = new Tone.NoiseSynth({
+                        noise: { type: 'pink' },
+                        envelope: { attack: 0.004, decay: 0.045, sustain: 0, release: 0.02 }
+                    }).connect(paperFilter);
+                    paperSynth.volume.value = -16;
+                    audioOn = true;
+                    const btn = document.getElementById('paperSoundBtn');
+                    btn.textContent = 'Paper Foley: ON';
+                    btn.classList.add('bg-zinc-900', 'text-white');
+                    triggerPaperRustle(0.5);
+                } else {
+                    audioOn = false;
+                    const btn = document.getElementById('paperSoundBtn');
+                    btn.textContent = 'Paper Foley: OFF';
+                    btn.classList.remove('bg-zinc-900', 'text-white');
+                }
+            }
+
+            function triggerPaperRustle(intensity = 0.5) {
+                if (!audioOn || !paperSynth) return;
+                const now = performance.now();
+                if (now - lastRustleTime < 45) return;
+                lastRustleTime = now;
+                paperFilter.frequency.value = 1900 + intensity * 1800 + Math.random() * 400;
+                paperSynth.triggerAttackRelease('32n');
+            }
+
+            document.getElementById('paperSoundBtn').addEventListener('click', toggleAudio);
+
+            // ---------------------------------------------------------
+            // 2. THREE.JS SCENE, STUDIO LIGHTING & FACETED PAPER MESH
+            // ---------------------------------------------------------
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color('#e9e5dc');
+
+            const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+            camera.position.set(0, 3.6, 5.2);
+            camera.lookAt(0, 0, 0);
+
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // Gallery Studio Three-Point Lighting (Highlights sharp origami crease facets)
+            const ambientLight = new THREE.AmbientLight(0xfffdf8, 0.62);
+            scene.add(ambientLight);
+
+            const keyLight = new THREE.DirectionalLight(0xfff6e8, 0.95);
+            keyLight.position.set(4, 6, 3);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.camera.near = 1;
+            keyLight.shadow.camera.far = 20;
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+            rimLight.position.set(-4, 3, -3);
+            scene.add(rimLight);
+
+            // Subtle Museum Pedestal Shadow Catcher Plane
+            const floorGeo = new THREE.PlaneGeometry(18, 18);
+            const floorMat = new THREE.ShadowMaterial({ opacity: 0.12 });
+            const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.position.y = -0.85;
+            floorMesh.receiveShadow = true;
+            scene.add(floorMesh);
+
+            // Paper Geometry & State
+            const state = {
+                foldType: 'miura',     // 'miura' | 'accordion' | 'hyperbolic'
+                compression: 0.42,
+                targetCompression: 0.42,
+                folds: 8,
+                wind: 0.25,
+                lightDeg: 45,
+                paperColor: '#faf8f3',
+                rotY: 0.35,
+                rotX: 0.15,
+                targetRotY: 0.35,
+                targetRotX: 0.15,
+                isDragging: false,
+                prevX: 0,
+                prevY: 0
+            };
+
+            const paperMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(state.paperColor),
+                roughness: 0.82,
+                metalness: 0.02,
+                side: THREE.DoubleSide,
+                flatShading: true // Crucial: renders crisp origami crease facets
+            });
+
+            let paperMesh = null;
+            let basePositions = null;
+            const SHEET_W = 4.2;
+            const SHEET_D = 3.2;
+
+            function buildPaperGeometry() {
+                if (paperMesh) {
+                    scene.remove(paperMesh);
+                    paperMesh.geometry.dispose();
+                }
+
+                // Subdivide grid cleanly according to crease count so fold lines are razor sharp
+                const segX = state.folds * 2;
+                const segZ = Math.max(12, state.folds * 2);
+                const geo = new THREE.PlaneGeometry(SHEET_W, SHEET_D, segX, segZ);
+                geo.rotateX(-Math.PI / 2);
+
+                // Convert to non-indexed so flatShading creates crisp crease edges between facets
+                const facetedGeo = geo.toNonIndexed();
+                geo.dispose();
+
+                basePositions = Float32Array.from(facetedGeo.attributes.position.array);
+                paperMesh = new THREE.Mesh(facetedGeo, paperMat);
+                paperMesh.castShadow = true;
+                paperMesh.receiveShadow = true;
+                scene.add(paperMesh);
+            }
+
+            buildPaperGeometry();
+
+            // ---------------------------------------------------------
+            // 3. REAL-TIME ORIGAMI VERTEX KINEMATICS
+            // ---------------------------------------------------------
+            function deformPaper(time) {
+                if (!paperMesh || !basePositions) return;
+
+                // Smooth spring interpolation for compression
+                state.compression += (state.targetCompression - state.compression) * 0.14;
+                const c = state.compression;
+
+                const posAttr = paperMesh.geometry.attributes.position;
+                const arr = posAttr.array;
+
+                const freqX = (state.folds / SHEET_W) * Math.PI;
+                const freqZ = (state.folds / SHEET_D) * Math.PI;
+
+                for (let i = 0; i < arr.length; i += 3) {
+                    const bx = basePositions[i];
+                    const bz = basePositions[i + 2];
+
+                    // Subtle breeze wave traveling across the paper sheet
+                    const breeze = Math.sin(bx * 1.4 + bz * 1.1 + time * 2.1) * 0.08 * state.wind * (1.0 - c * 0.5);
+
+                    let x = bx;
+                    let y = 0;
+                    let z = bz;
+
+                    if (state.foldType === 'miura') {
+                        // Authentic Miura-Ori herringbone tessellation
+                        const zigZ = Math.abs(((bz + SHEET_D * 0.5) * (state.folds / SHEET_D)) % 2 - 1) - 0.5;
+                        const shearX = zigZ * 0.35 * c;
+                        const phaseX = (bx + shearX) * freqX;
+
+                        // Triangular wave for sharp paper mountain/valley creases
+                        const triX = (2 / Math.PI) * Math.asin(Math.sin(phaseX));
+                        const triZ = (2 / Math.PI) * Math.asin(Math.sin(bz * freqZ));
+
+                        // Compress sheet dimensions as pleats fold upward
+                        x = bx * (1.0 - c * 0.48) + shearX * 0.4;
+                        z = bz * (1.0 - c * 0.28);
+                        y = (triX * 0.42 * c) + (triZ * 0.14 * c) + breeze;
+                    } else if (state.foldType === 'accordion') {
+                        // Architectural Concertina / Fan Pleats
+                        const triX = (2 / Math.PI) * Math.asin(Math.sin(bx * freqX));
+                        const radialTwist = Math.sin(bz * 1.2 + time * 0.8) * 0.12 * c;
+                        x = bx * (1.0 - c * 0.55);
+                        y = triX * 0.52 * c + radialTwist + breeze;
+                    } else if (state.foldType === 'hyperbolic') {
+                        // Concentric Curved Hypar Origami Paraboloid
+                        const r = Math.max(Math.abs(bx / (SHEET_W * 0.5)), Math.abs(bz / (SHEET_D * 0.5)));
+                        const triR = (2 / Math.PI) * Math.asin(Math.sin(r * state.folds * Math.PI * 0.5));
+                        const saddle = (bx * bx - bz * bz) * 0.18 * c;
+                        x = bx * (1.0 - c * 0.22);
+                        z = bz * (1.0 - c * 0.22);
+                        y = (triR * 0.26 * c) + saddle + breeze;
+                    }
+
+                    arr[i] = x;
+                    arr[i + 1] = y;
+                    arr[i + 2] = z;
+                }
+
+                posAttr.needsUpdate = true;
+                paperMesh.geometry.computeVertexNormals();
+            }
+
+            // ---------------------------------------------------------
+            // 4. UI CONTROLS & 3D ORBIT INTERACTION
+            // ---------------------------------------------------------
+            const foldSlider = document.getElementById('foldSlider');
+            const freqSlider = document.getElementById('freqSlider');
+            const windSlider = document.getElementById('windSlider');
+            const lightSlider = document.getElementById('lightSlider');
+
+            foldSlider.addEventListener('input', (e) => {
+                state.targetCompression = parseFloat(e.target.value);
+                const pct = Math.round(state.targetCompression * 100);
+                document.getElementById('foldVal').textContent = `${pct}%`;
+                document.getElementById('foldTelemetry').textContent = `COMPRESSION: ${pct}%`;
+                triggerPaperRustle(state.targetCompression);
+            });
+
+            freqSlider.addEventListener('input', (e) => {
+                state.folds = parseInt(e.target.value, 10);
+                document.getElementById('freqVal').textContent = `${state.folds} Folds`;
+                buildPaperGeometry();
+                triggerPaperRustle(0.7);
+            });
+
+            windSlider.addEventListener('input', (e) => {
+                state.wind = parseFloat(e.target.value);
+                document.getElementById('windVal').textContent = state.wind.toFixed(2);
+            });
+
+            lightSlider.addEventListener('input', (e) => {
+                state.lightDeg = parseFloat(e.target.value);
+                document.getElementById('lightVal').textContent = `${state.lightDeg}°`;
+                const rad = (state.lightDeg * Math.PI) / 180;
+                keyLight.position.set(Math.sin(rad) * 5.5, 5.5, Math.cos(rad) * 4.5);
+            });
+
+            // Fold Pattern Buttons
+            document.querySelectorAll('.fold-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.fold-btn').forEach(b => {
+                        b.classList.remove('bg-zinc-900', 'text-[#f3f1ec]', 'font-bold');
+                        b.classList.add('bg-zinc-200/80', 'text-zinc-800');
+                    });
+                    btn.classList.remove('bg-zinc-200/80', 'text-zinc-800');
+                    btn.classList.add('bg-zinc-900', 'text-[#f3f1ec]', 'font-bold');
+                    state.foldType = btn.dataset.fold;
+                    triggerPaperRustle(0.8);
+                });
+            });
+
+            // Paper Stock Color Swatches
+            document.querySelectorAll('.paper-swatch').forEach(swatch => {
+                swatch.addEventListener('click', () => {
+                    document.querySelectorAll('.paper-swatch').forEach(s => s.classList.remove('ring-2', 'ring-zinc-900'));
+                    swatch.classList.add('ring-2', 'ring-zinc-900');
+                    paperMat.color.set(swatch.dataset.paper);
+                    triggerPaperRustle(0.4);
+                });
+            });
+
+            // Pointer 3D Orbit Dragging (Mouse + Touch)
+            function startOrbit(x, y) {
+                state.isDragging = true;
+                state.prevX = x;
+                state.prevY = y;
+                document.getElementById('stageHint').style.opacity = '0';
+            }
+
+            function moveOrbit(x, y) {
+                if (!state.isDragging) return;
+                const dx = x - state.prevX;
+                const dy = y - state.prevY;
+                state.prevX = x;
+                state.prevY = y;
+
+                state.targetRotY += dx * 0.008;
+                state.targetRotX = Math.max(-0.55, Math.min(0.85, state.targetRotX + dy * 0.006));
+            }
+
+            function endOrbit() {
+                state.isDragging = false;
+            }
+
+            stageEl.addEventListener('mousedown', e => startOrbit(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => moveOrbit(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endOrbit);
+
+            stageEl.addEventListener('touchstart', e => {
+                if (e.touches.length > 0) startOrbit(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchmove', e => {
+                if (e.touches.length > 0) moveOrbit(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchend', endOrbit);
+
+            // Responsive Resize
+            function resize() {
+                const rect = stageEl.getBoundingClientRect();
+                const w = Math.max(1, rect.width);
+                const h = Math.max(1, rect.height);
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h, false);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            // ---------------------------------------------------------
+            // 5. ANIMATION LOOP
+            // ---------------------------------------------------------
+            let startTime = performance.now();
+
+            function animate(now) {
+                const t = (now - startTime) * 0.001;
+
+                // Gentle auto-turntable drift when user is not dragging
+                if (!state.isDragging) {
+                    state.targetRotY += 0.0022;
+                }
+
+                state.rotY += (state.targetRotY - state.rotY) * 0.1;
+                state.rotX += (state.targetRotX - state.rotX) * 0.1;
+
+                if (paperMesh) {
+                    paperMesh.rotation.y = state.rotY;
+                    paperMesh.rotation.x = state.rotX;
+                }
+
+                deformPaper(t);
+                renderer.render(scene, camera);
+                requestAnimationFrame(animate);
+            }
+
+            animate(performance.now());
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

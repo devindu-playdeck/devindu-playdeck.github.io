@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1970s Tektronix Analog CRT Oscilloscope &amp; Lissajous Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for real-time dual-oscillator analog audio synthesis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: #262928; /* 1970s laboratory rack charcoal */
+            color: #e4e5e0;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-mono-lab {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        /* 1970s Tektronix Blue-Grey Enamel Steel Chassis */
+        .tek-chassis {
+            background: linear-gradient(180deg, #4b5d67 0%, #3b4b54 100%);
+            box-shadow:
+                inset 0 2px 0 rgba(255, 255, 255, 0.22),
+                inset 0 -4px 10px rgba(0, 0, 0, 0.45),
+                0 30px 70px rgba(0, 0, 0, 0.75);
+        }
+
+        /* Brushed Aluminum Faceplate */
+        .aluminum-panel {
+            background: linear-gradient(180deg, #cfd3d0 0%, #b8beba 100%);
+            color: #1b2021;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.85),
+                0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Deep Recessed CRT Bezel Hood */
+        .crt-hood {
+            background: #141716;
+            box-shadow:
+                inset 0 10px 28px rgba(0, 0, 0, 0.95),
+                0 2px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        /* Curved Glass CRT Vignette & Scanline Overlay */
+        .crt-glass-overlay {
+            background:
+                radial-gradient(circle at 50% 50%, rgba(16, 48, 32, 0.05) 58%, rgba(2, 8, 5, 0.78) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 0, 0, 0.16) 0px,
+                    rgba(0, 0, 0, 0.16) 1px,
+                    transparent 1px,
+                    transparent 3px
+                );
+            box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Vintage Bakelite & Machined Aluminum Rotary Knob */
+        .vintage-knob {
+            background: radial-gradient(circle at 35% 30%, #3a3e40 0%, #1d2021 75%, #111314 100%);
+            box-shadow:
+                0 6px 12px rgba(0, 0, 0, 0.45),
+                inset 0 1px 2px rgba(255, 255, 255, 0.35);
+            touch-action: none;
+        }
+
+        /* Mechanical Toggle / Push Switch */
+        .tek-switch {
+            transition: transform 0.07s ease, box-shadow 0.07s ease;
+            box-shadow:
+                0 3px 0 #1f2426,
+                0 5px 8px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.65);
+        }
+        .tek-switch:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #1f2426;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-8 bg-[#262928]">
+
+    <!-- Top Vintage Instrument Header -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 mb-5">
+        <div class="flex items-center gap-3.5">
+            <!-- Amber Neon Power Indicator -->
+            <div class="w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_14px_#fbbf24] animate-pulse"></div>
+            <div>
+                <div class="font-mono-lab text-[10px] uppercase tracking-[0.25em] text-zinc-400">
+                    TEK-545B // 1974 CATHODE-RAY WAVEFORM ANALYZER
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                    Analog CRT Oscilloscope &amp; Lissajous Harmonic Lab
+                </h1>
+            </div>
+        </div>
+
+        <!-- Audio & Display Mode Triggers -->
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button id="audioBtn" class="tek-switch px-4 py-2 rounded-full bg-amber-400 text-zinc-950 text-xs font-mono-lab font-bold uppercase tracking-wider">
+                ● CRT Audio Monitor: OFF
+            </button>
+            <button id="modeBtn" class="tek-switch px-4 py-2 rounded-full bg-[#4b5d67] text-white border border-white/20 text-xs font-mono-lab font-bold uppercase tracking-wider">
+                Mode: X-Y Lissajous
+            </button>
+        </div>
+    </header>
+
+    <!-- Main 1970s Tektronix Oscilloscope Rack Unit -->
+    <main class="w-full max-w-6xl mx-auto tek-chassis rounded-[28px] border border-white/15 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- LEFT: Curved Glass P31 Green Phosphor CRT Tube (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between font-mono-lab text-[11px] uppercase tracking-widest text-zinc-200/80">
+                <span>P31 PHOSPHOR CRT • 10x8 GRATICULE</span>
+                <span id="ratioReadout" class="text-emerald-300 font-bold">RATIO 3:2 • Δφ 45°</span>
+            </div>
+
+            <!-- Deep Molded Rubber/Metal Viewing Hood -->
+            <div class="crt-hood relative rounded-[32px] p-3 sm:p-4 border-2 border-zinc-800 aspect-[5/4] overflow-hidden">
+                <div class="relative w-full h-full rounded-[24px] overflow-hidden bg-[#04110a]">
+                    <canvas id="crtCanvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+                    <!-- Glass Scanlines & Curved Vignette -->
+                    <div class="crt-glass-overlay pointer-events-none absolute inset-0 rounded-[24px]"></div>
+                </div>
+
+                <!-- Subtle Hint Pill -->
+                <div id="crtHint" class="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-black/70 border border-emerald-400/30 font-mono-lab text-[10px] uppercase tracking-wider text-emerald-300 transition-opacity duration-500 whitespace-nowrap">
+                    Drag beam on glass or turn vintage rotary dials
+                </div>
+            </div>
+
+            <!-- Harmonic Ratio Presets -->
+            <div class="grid grid-cols-4 gap-2 pt-1">
+                <button data-rx="1" data-ry="1" data-phase="90" class="preset-btn tek-switch py-2 px-2 rounded-lg bg-[#cfd3d0] text-zinc-900 font-mono-lab text-xs font-bold">
+                    1:1 Circle
+                </button>
+                <button data-rx="3" data-ry="2" data-phase="45" class="preset-btn tek-switch py-2 px-2 rounded-lg bg-[#cfd3d0] text-zinc-900 font-mono-lab text-xs font-bold">
+                    3:2 Fifth
+                </button>
+                <button data-rx="4" data-ry="3" data-phase="30" class="preset-btn tek-switch py-2 px-2 rounded-lg bg-[#cfd3d0] text-zinc-900 font-mono-lab text-xs font-bold">
+                    4:3 Fourth
+                </button>
+                <button data-rx="5" data-ry="4" data-phase="60" class="preset-btn tek-switch py-2 px-2 rounded-lg bg-[#cfd3d0] text-zinc-900 font-mono-lab text-xs font-bold">
+                    5:4 Major
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT: Brushed Aluminum Analog Control Deck (5 Cols) -->
+        <section class="lg:col-span-5 aluminum-panel rounded-2xl border border-white/60 p-5 flex flex-col justify-between gap-5">
+            <!-- Engraved Faceplate Header -->
+            <div class="border-b border-zinc-500/40 pb-2.5 flex items-center justify-between">
+                <div>
+                    <div class="font-mono-lab text-[10px] font-bold uppercase tracking-widest text-zinc-600">
+                        DUAL-TRACE TIMEBASE &amp; PHASE
+                    </div>
+                    <div class="text-base font-bold text-zinc-900">Horizontal / Vertical Calibration</div>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-zinc-800 text-amber-400 font-mono-lab text-[10px] font-bold">
+                    CAL OK
+                </span>
+            </div>
+
+            <!-- 2x2 Vintage Rotary Knobs (Drag Vertically to Turn) -->
+            <div class="grid grid-cols-2 gap-4 my-auto">
+                <!-- Knob 1: X-Axis Frequency Multiplier -->
+                <div class="rounded-xl bg-black/5 border border-zinc-500/30 p-3.5 flex flex-col items-center gap-2">
+                    <span class="font-mono-lab text-[10px] font-bold uppercase tracking-wider text-zinc-700">CH-1 FREQ (X)</span>
+                    <div id="knobFreqX" data-val="0.30" class="vintage-knob relative w-16 h-16 rounded-full flex items-center justify-center cursor-ns-resize border-2 border-zinc-400">
+                        <div class="knob-cap w-11 h-11 rounded-full bg-[#d4d7d4] border border-zinc-500 flex justify-center pt-1">
+                            <span class="w-1 h-3 bg-zinc-900 rounded-full"></span>
+                        </div>
+                    </div>
+                    <span id="valFreqX" class="font-mono-lab text-xs font-bold text-zinc-900">3.0 Hz</span>
+                </div>
+
+                <!-- Knob 2: Y-Axis Frequency Multiplier -->
+                <div class="rounded-xl bg-black/5 border border-zinc-500/30 p-3.5 flex flex-col items-center gap-2">
+                    <span class="font-mono-lab text-[10px] font-bold uppercase tracking-wider text-zinc-700">CH-2 FREQ (Y)</span>
+                    <div id="knobFreqY" data-val="0.20" class="vintage-knob relative w-16 h-16 rounded-full flex items-center justify-center cursor-ns-resize border-2 border-zinc-400">
+                        <div class="knob-cap w-11 h-11 rounded-full bg-[#d4d7d4] border border-zinc-500 flex justify-center pt-1">
+                            <span class="w-1 h-3 bg-zinc-900 rounded-full"></span>
+                        </div>
+                    </div>
+                    <span id="valFreqY" class="font-mono-lab text-xs font-bold text-zinc-900">2.0 Hz</span>
+                </div>
+
+                <!-- Knob 3: Phase Drift Speed -->
+                <div class="rounded-xl bg-black/5 border border-zinc-500/30 p-3.5 flex flex-col items-center gap-2">
+                    <span class="font-mono-lab text-[10px] font-bold uppercase tracking-wider text-zinc-700">PHASE DRIFT</span>
+                    <div id="knobPhase" data-val="0.35" class="vintage-knob relative w-16 h-16 rounded-full flex items-center justify-center cursor-ns-resize border-2 border-zinc-400">
+                        <div class="knob-cap w-11 h-11 rounded-full bg-[#d4d7d4] border border-zinc-500 flex justify-center pt-1">
+                            <span class="w-1 h-3 bg-red-600 rounded-full"></span>
+                        </div>
+                    </div>
+                    <span id="valPhase" class="font-mono-lab text-xs font-bold text-zinc-900">0.35 rad/s</span>
+                </div>
+
+                <!-- Knob 4: Phosphor Beam Intensity & Persistence -->
+                <div class="rounded-xl bg-black/5 border border-zinc-500/30 p-3.5 flex flex-col items-center gap-2">
+                    <span class="font-mono-lab text-[10px] font-bold uppercase tracking-wider text-zinc-700">BEAM INTENSITY</span>
+                    <div id="knobBeam" data-val="0.72" class="vintage-knob relative w-16 h-16 rounded-full flex items-center justify-center cursor-ns-resize border-2 border-zinc-400">
+                        <div class="knob-cap w-11 h-11 rounded-full bg-[#d4d7d4] border border-zinc-500 flex justify-center pt-1">
+                            <span class="w-1 h-3 bg-emerald-600 rounded-full"></span>
+                        </div>
+                    </div>
+                    <span id="valBeam" class="font-mono-lab text-xs font-bold text-zinc-900">72%</span>
+                </div>
+            </div>
+
+            <!-- Waveform Shape & Phosphor Color Toggle Switches -->
+            <div class="border-t border-zinc-500/40 pt-3.5 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between text-[10px] font-mono-lab font-bold uppercase text-zinc-700">
+                    <span>WAVEFORM MODULATION</span>
+                    <span>PHOSPHOR TUBE</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="waveShapeBtn" class="tek-switch py-2 px-3 rounded-lg bg-zinc-800 text-white font-mono-lab text-xs font-bold uppercase">
+                        Wave: Pure Sine
+                    </button>
+                    <button id="phosphorBtn" class="tek-switch py-2 px-3 rounded-lg bg-emerald-800 text-emerald-100 font-mono-lab text-xs font-bold uppercase">
+                        Tube: P31 Green
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * 1974 Tektronix Analog Cathode-Ray Oscilloscope Engine
+         * -----------------------------------------------------
+         * Simulates an electron beam tracing X-Y Lissajous figures and
+         * dual-channel timebase sweeps across a persistence-buffered
+         * P31 Green / P7 Blue-Amber CRT phosphor screen, coupled with
+         * real-time Tone.js dual-oscillator harmonic synthesis.
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('crtCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const state = {
+                displayMode: 'xy',      // 'xy' (Lissajous) | 'sweep' (Timebase Dual-Trace)
+                waveShape: 'sine',      // 'sine' | 'fm' | 'square'
+                phosphor: 'p31',        // 'p31' (Classic Emerald) | 'p7' (Amber/Gold)
+                freqX: 3,
+                freqY: 2,
+                phaseOffset: Math.PI / 4,
+                phaseDrift: 0.35,
+                beamIntensity: 0.72,
+                audioOn: false,
+                beamMagnetX: 0,
+                beamMagnetY: 0,
+                magnetActive: false
+            };
+
+            const phosphorPalettes = {
+                p31: {
+                    core: '#e6fff2',
+                    glow: '#22c55e',
+                    fadeFill: 'rgba(4, 17, 10, 0.16)',
+                    grid: 'rgba(52, 211, 153, 0.16)'
+                },
+                p7: {
+                    core: '#fffbeb',
+                    glow: '#f59e0b',
+                    fadeFill: 'rgba(18, 12, 4, 0.16)',
+                    grid: 'rgba(251, 191, 36, 0.16)'
+                }
+            };
+
+            // ---------------------------------------------------------
+            // 1. TONE.JS DUAL-OSCILLATOR ANALOG SYNTH MONITOR
+            // ---------------------------------------------------------
+            let oscX = null;
+            let oscY = null;
+            let masterGain = null;
+
+            async function toggleAudio() {
+                const btn = document.getElementById('audioBtn');
+                if (!state.audioOn) {
+                    await Tone.start();
+                    masterGain = new Tone.Gain(0.08).toDestination();
+                    oscX = new Tone.Oscillator(110 * state.freqX, 'sine').connect(masterGain).start();
+                    oscY = new Tone.Oscillator(110 * state.freqY, 'sine').connect(masterGain).start();
+                    state.audioOn = true;
+                    btn.textContent = '● CRT Audio Monitor: ON';
+                    btn.classList.remove('bg-amber-400', 'text-zinc-950');
+                    btn.classList.add('bg-emerald-400', 'text-zinc-950');
+                } else {
+                    if (oscX) { oscX.stop(); oscX.dispose(); }
+                    if (oscY) { oscY.stop(); oscY.dispose(); }
+                    state.audioOn = false;
+                    btn.textContent = '● CRT Audio Monitor: OFF';
+                    btn.classList.remove('bg-emerald-400');
+                    btn.classList.add('bg-amber-400');
+                }
+            }
+
+            function syncAudioFrequencies() {
+                if (!state.audioOn || !oscX || !oscY) return;
+                const baseFreq = 110; // A2 fundamental
+                oscX.frequency.rampTo(baseFreq * state.freqX, 0.06);
+                oscY.frequency.rampTo(baseFreq * state.freqY, 0.06);
+                const oscType = state.waveShape === 'square' ? 'triangle' : 'sine';
+                oscX.type = oscType;
+                oscY.type = oscType;
+            }
+
+            document.getElementById('audioBtn').addEventListener('click', toggleAudio);
+
+            // ---------------------------------------------------------
+            // 2. VINTAGE ROTARY KNOBS (Vertical Drag Control)
+            // ---------------------------------------------------------
+            function bindVintageKnob(id, onChange) {
+                const knob = document.getElementById(id);
+                const cap = knob.querySelector('.knob-cap');
+                let dragging = false;
+                let startY = 0;
+                let val = parseFloat(knob.dataset.val);
+
+                function updateVisual() {
+                    const deg = -135 + val * 270;
+                    cap.style.transform = `rotate(${deg}deg)`;
+                    onChange(val);
+                }
+                updateVisual();
+
+                const onDown = (y) => { dragging = true; startY = y; };
+                const onMove = (y) => {
+                    if (!dragging) return;
+                    const dy = (startY - y) * 0.0055;
+                    startY = y;
+                    val = Math.max(0, Math.min(1, val + dy));
+                    knob.dataset.val = val.toFixed(2);
+                    updateVisual();
+                };
+                const onUp = () => { dragging = false; };
+
+                knob.addEventListener('mousedown', e => onDown(e.clientY));
+                window.addEventListener('mousemove', e => onMove(e.clientY));
+                window.addEventListener('mouseup', onUp);
+
+                knob.addEventListener('touchstart', e => {
+                    if (e.touches.length > 0) onDown(e.touches[0].clientY);
+                }, { passive: true });
+                window.addEventListener('touchmove', e => {
+                    if (e.touches.length > 0) onMove(e.touches[0].clientY);
+                }, { passive: true });
+                window.addEventListener('touchend', onUp);
+
+                return {
+                    setNormalized: (newVal) => {
+                        val = Math.max(0, Math.min(1, newVal));
+                        knob.dataset.val = val.toFixed(2);
+                        updateVisual();
+                    }
+                };
+            }
+
+            const ctrlFreqX = bindVintageKnob('knobFreqX', (v) => {
+                state.freqX = Math.max(1, Math.round(1 + v * 7));
+                document.getElementById('valFreqX').textContent = `${state.freqX}.0 Hz`;
+                updateHeaderReadout();
+                syncAudioFrequencies();
+            });
+
+            const ctrlFreqY = bindVintageKnob('knobFreqY', (v) => {
+                state.freqY = Math.max(1, Math.round(1 + v * 7));
+                document.getElementById('valFreqY').textContent = `${state.freqY}.0 Hz`;
+                updateHeaderReadout();
+                syncAudioFrequencies();
+            });
+
+            const ctrlPhase = bindVintageKnob('knobPhase', (v) => {
+                state.phaseDrift = Number((v * 1.5).toFixed(2));
+                document.getElementById('valPhase').textContent = `${state.phaseDrift.toFixed(2)} rad/s`;
+            });
+
+            bindVintageKnob('knobBeam', (v) => {
+                state.beamIntensity = 0.25 + v * 0.75;
+                document.getElementById('valBeam').textContent = `${Math.round(state.beamIntensity * 100)}%`;
+            });
+
+            function updateHeaderReadout() {
+                const deg = Math.round(((state.phaseOffset * 180) / Math.PI) % 360);
+                document.getElementById('ratioReadout').textContent = `RATIO ${state.freqX}:${state.freqY} • Δφ ${deg}°`;
+            }
+
+            // Preset Buttons
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const rx = parseInt(btn.dataset.rx, 10);
+                    const ry = parseInt(btn.dataset.ry, 10);
+                    const ph = parseInt(btn.dataset.phase, 10);
+                    ctrlFreqX.setNormalized((rx - 1) / 7);
+                    ctrlFreqY.setNormalized((ry - 1) / 7);
+                    state.phaseOffset = (ph * Math.PI) / 180;
+                    updateHeaderReadout();
+                });
+            });
+
+            // Mode, Waveform & Phosphor Toggle Buttons
+            document.getElementById('modeBtn').addEventListener('click', (e) => {
+                state.displayMode = state.displayMode === 'xy' ? 'sweep' : 'xy';
+                e.target.textContent = state.displayMode === 'xy' ? 'Mode: X-Y Lissajous' : 'Mode: Timebase Sweep';
+            });
+
+            const waveShapes = ['sine', 'fm', 'square'];
+            const waveLabels = { sine: 'Wave: Pure Sine', fm: 'Wave: FM Ring Mod', square: 'Wave: Harmonic Fold' };
+            document.getElementById('waveShapeBtn').addEventListener('click', (e) => {
+                const nextIdx = (waveShapes.indexOf(state.waveShape) + 1) % waveShapes.length;
+                state.waveShape = waveShapes[nextIdx];
+                e.target.textContent = waveLabels[state.waveShape];
+                syncAudioFrequencies();
+            });
+
+            document.getElementById('phosphorBtn').addEventListener('click', (e) => {
+                state.phosphor = state.phosphor === 'p31' ? 'p7' : 'p31';
+                if (state.phosphor === 'p31') {
+                    e.target.textContent = 'Tube: P31 Green';
+                    e.target.className = 'tek-switch py-2 px-3 rounded-lg bg-emerald-800 text-emerald-100 font-mono-lab text-xs font-bold uppercase';
+                } else {
+                    e.target.textContent = 'Tube: P7 Amber';
+                    e.target.className = 'tek-switch py-2 px-3 rounded-lg bg-amber-700 text-amber-100 font-mono-lab text-xs font-bold uppercase';
+                }
+            });
+
+            // ---------------------------------------------------------
+            // 3. MAGNETIC BEAM DEFLECTION ON CRT GLASS (Pointer Drag)
+            // ---------------------------------------------------------
+            function updateMagnet(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+                const ny = ((clientY - rect.top) / rect.height) * 2 - 1;
+                state.beamMagnetX = nx * 0.25;
+                state.beamMagnetY = ny * 0.25;
+                state.magnetActive = true;
+                document.getElementById('crtHint').style.opacity = '0';
+            }
+
+            canvas.addEventListener('mousemove', e => {
+                if (e.buttons === 1) updateMagnet(e.clientX, e.clientY);
+            });
+            canvas.addEventListener('mousedown', e => updateMagnet(e.clientX, e.clientY));
+            window.addEventListener('mouseup', () => { state.magnetActive = false; });
+
+            canvas.addEventListener('touchmove', e => {
+                if (e.touches.length > 0) updateMagnet(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            canvas.addEventListener('touchend', () => { state.magnetActive = false; });
+
+            // ---------------------------------------------------------
+            // 4. RESPONSIVE CRT GRATICULE & ELECTRON BEAM RENDERER
+            // ---------------------------------------------------------
+            let width = 0;
+            let height = 0;
+
+            function resize() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = Math.max(1, Math.floor(rect.width));
+                height = Math.max(1, Math.floor(rect.height));
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            function drawGraticule(palette) {
+                const cols = 10;
+                const rows = 8;
+                const stepX = width / cols;
+                const stepY = height / rows;
+
+                ctx.strokeStyle = palette.grid;
+                ctx.lineWidth = 1;
+
+                // Major 10x8 grid lines
+                for (let c = 1; c < cols; c++) {
+                    ctx.beginPath();
+                    ctx.moveTo(c * stepX, 0);
+                    ctx.lineTo(c * stepX, height);
+                    ctx.stroke();
+                }
+                for (let r = 1; r < rows; r++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, r * stepY);
+                    ctx.lineTo(width, r * stepY);
+                    ctx.stroke();
+                }
+
+                // Center crosshairs with 0.2-division calibration ticks
+                const cx = width * 0.5;
+                const cy = height * 0.5;
+                ctx.beginPath();
+                for (let x = 0; x <= width; x += stepX * 0.2) {
+                    ctx.moveTo(x, cy - 3);
+                    ctx.lineTo(x, cy + 3);
+                }
+                for (let y = 0; y <= height; y += stepY * 0.2) {
+                    ctx.moveTo(cx - 3, y);
+                    ctx.lineTo(cx + 3, y);
+                }
+                ctx.stroke();
+            }
+
+            function evalSignal(theta, freq, phase, time) {
+                if (state.waveShape === 'sine') {
+                    return Math.sin(freq * theta + phase);
+                } else if (state.waveShape === 'fm') {
+                    // Frequency-modulated carrier wave
+                    return Math.sin(freq * theta + phase + 0.65 * Math.sin(theta * 2.0 + time * 1.5));
+                } else {
+                    // Soft-clipped harmonic fold
+                    const s = Math.sin(freq * theta + phase);
+                    return Math.tanh(s * 2.6);
+                }
+            }
+
+            let lastTime = performance.now();
+
+            function animate(now) {
+                const dt = Math.min(0.05, (now - lastTime) * 0.001);
+                lastTime = now;
+
+                state.phaseOffset += state.phaseDrift * dt;
+                if (!state.magnetActive) {
+                    state.beamMagnetX *= 0.9;
+                    state.beamMagnetY *= 0.9;
+                }
+
+                const palette = phosphorPalettes[state.phosphor];
+
+                // Phosphor persistence trail fade (lower persistence when intensity is high)
+                ctx.fillStyle = palette.fadeFill;
+                ctx.fillRect(0, 0, width, height);
+
+                drawGraticule(palette);
+
+                const cx = width * 0.5;
+                const cy = height * 0.5;
+                const ampX = width * 0.38;
+                const ampY = height * 0.36;
+
+                // Render glowing electron beam trace
+                ctx.save();
+                ctx.strokeStyle = palette.core;
+                ctx.shadowColor = palette.glow;
+                ctx.shadowBlur = 14 * state.beamIntensity;
+                ctx.lineWidth = 1.6 + state.beamIntensity * 1.4;
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+
+                ctx.beginPath();
+                const samples = 520;
+                let spotX = cx;
+                let spotY = cy;
+
+                for (let i = 0; i <= samples; i++) {
+                    const tNorm = i / samples;
+                    const theta = tNorm * Math.PI * 2;
+
+                    let px, py;
+                    if (state.displayMode === 'xy') {
+                        const sx = evalSignal(theta, state.freqX, state.phaseOffset, now * 0.001);
+                        const sy = evalSignal(theta, state.freqY, 0, now * 0.001);
+                        px = cx + (sx + state.beamMagnetX) * ampX;
+                        py = cy + (sy + state.beamMagnetY) * ampY;
+                    } else {
+                        // Classic Dual-Trace Timebase Sweep
+                        const traceOffset = i < samples * 0.5 ? -ampY * 0.42 : ampY * 0.42;
+                        const localT = (i % (samples * 0.5)) / (samples * 0.5);
+                        const localTheta = localT * Math.PI * 4;
+                        const freq = i < samples * 0.5 ? state.freqX : state.freqY;
+                        const phase = i < samples * 0.5 ? state.phaseOffset : 0;
+                        const sy = evalSignal(localTheta, freq, phase, now * 0.001) * 0.45;
+
+                        px = width * 0.08 + localT * (width * 0.84);
+                        py = cy + traceOffset + (sy + state.beamMagnetY) * ampY;
+                        if (i === Math.floor(samples * 0.5)) {
+                            ctx.moveTo(px, py);
+                            continue;
+                        }
+                    }
+
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+
+                    // Track moving electron beam head
+                    const headIndex = Math.floor(((now * 0.25) % 1) * samples);
+                    if (i === headIndex) {
+                        spotX = px;
+                        spotY = py;
+                    }
+                }
+                ctx.stroke();
+
+                // Bright concentrated electron spot travelling along the phosphor trace
+                ctx.beginPath();
+                ctx.arc(spotX, spotY, 3.2 * state.beamIntensity, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowBlur = 22 * state.beamIntensity;
+                ctx.fill();
+                ctx.restore();
+
+                updateHeaderReadout();
+                requestAnimationFrame(animate);
+            }
+
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>

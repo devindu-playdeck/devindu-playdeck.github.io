@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1980s Arcade Cabinet &amp; 8-Bit Sprite Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for authentic 8-bit NES/Atari pulse & noise chiptune SFX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Space Mono', monospace;
+            background-color: #0d0a14; /* Late-night arcade carpet dark purple-black */
+            color: #f8fafc;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-arcade {
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        /* Woodgrain & T-Molding Arcade Cabinet Bezel */
+        .arcade-cabinet {
+            background: linear-gradient(180deg, #1e192b 0%, #13101c 100%);
+            box-shadow:
+                inset 0 2px 0 rgba(255, 255, 255, 0.14),
+                0 0 0 4px #ff2a6d,
+                0 30px 80px rgba(0, 0, 0, 0.88);
+        }
+
+        /* Backlit Illuminated Arcade Marquee */
+        .arcade-marquee {
+            background: linear-gradient(90deg, #ff2a6d 0%, #ff9e00 50%, #05d9e8 100%);
+            box-shadow:
+                0 0 32px rgba(255, 42, 109, 0.45),
+                inset 0 2px 10px rgba(255, 255, 255, 0.65);
+        }
+
+        /* Curved Arcade Monitor Glass & Scanlines */
+        .arcade-crt-glass {
+            background:
+                radial-gradient(circle at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.72) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 0, 0, 0.22) 0px,
+                    rgba(0, 0, 0, 0.22) 1px,
+                    transparent 1px,
+                    transparent 3px
+                );
+            box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Convex Sanwa Arcade Pushbuttons */
+        .sanwa-btn {
+            transition: transform 0.06s ease, box-shadow 0.06s ease;
+            box-shadow:
+                0 6px 0 #7f1d1d,
+                0 10px 18px rgba(0, 0, 0, 0.65),
+                inset 0 3px 6px rgba(255, 255, 255, 0.55);
+        }
+        .sanwa-btn:active, .sanwa-btn.pressed {
+            transform: translateY(5px);
+            box-shadow:
+                0 1px 0 #7f1d1d,
+                0 2px 5px rgba(0, 0, 0, 0.75),
+                inset 0 2px 4px rgba(255, 255, 255, 0.3);
+        }
+
+        .sanwa-btn-cyan {
+            box-shadow:
+                0 6px 0 #155e75,
+                0 10px 18px rgba(0, 0, 0, 0.65),
+                inset 0 3px 6px rgba(255, 255, 255, 0.6);
+        }
+        .sanwa-btn-cyan:active, .sanwa-btn-cyan.pressed {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 #155e75;
+        }
+
+        /* Interactive Ball-Top Arcade Joystick */
+        .joystick-well {
+            background: radial-gradient(circle, #09070f 0%, #1a1626 100%);
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.95);
+            touch-action: none;
+        }
+        .joystick-ball {
+            background: radial-gradient(circle at 32% 28%, #ff759f 0%, #ff2a6d 55%, #880e37 100%);
+            box-shadow:
+                0 10px 16px rgba(0, 0, 0, 0.75),
+                inset 0 2px 4px rgba(255, 255, 255, 0.75);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-7 bg-[#0d0a14]">
+
+    <!-- Top Backlit Marquee & Coin-Op Header -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 mb-5">
+        <div class="arcade-marquee px-5 py-2.5 rounded-2xl border-2 border-white/80 flex items-center gap-3">
+            <span class="font-arcade text-xs sm:text-sm text-zinc-950 tracking-wider drop-shadow-sm">
+                ★ ASTRO-BIT 1984 ★
+            </span>
+        </div>
+
+        <!-- Coin-Op & Chiptune Audio Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button id="insertCoinBtn" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-zinc-950 font-arcade text-[10px] sm:text-xs shadow-[0_0_20px_rgba(251,191,36,0.45)] transition active:scale-95">
+                INSERT COIN [CREDITS: <span id="creditCount">02</span>]
+            </button>
+            <button id="sfxToggleBtn" class="px-4 py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-cyan-300 border border-cyan-400/40 font-arcade text-[10px] sm:text-xs transition">
+                8-BIT SFX: OFF
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Upright Arcade Cabinet Body -->
+    <main class="w-full max-w-6xl mx-auto arcade-cabinet rounded-[32px] p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+        <!-- LEFT: Playable 8-Bit CRT Starfighter & Asteroid Screen (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between font-arcade text-[10px] text-zinc-300">
+                <span>1UP <span id="scoreDisplay" class="text-amber-300">000450</span></span>
+                <span class="text-pink-400">HI-SCORE <span id="hiScoreDisplay">012800</span></span>
+                <span>WAVE <span id="waveDisplay" class="text-cyan-300">01</span></span>
+            </div>
+
+            <!-- Recessed CRT Monitor Screen -->
+            <div class="relative rounded-[26px] p-2.5 bg-black border-4 border-zinc-800 aspect-[4/3] overflow-hidden shadow-2xl">
+                <div class="relative w-full h-full rounded-[18px] overflow-hidden bg-[#07060d]">
+                    <canvas id="gameCanvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+                    <div class="arcade-crt-glass pointer-events-none absolute inset-0 rounded-[18px]"></div>
+                </div>
+
+                <!-- On-Screen Arcade Controls Prompt -->
+                <div id="gameHint" class="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-black/80 border border-cyan-400/40 font-arcade text-[9px] text-cyan-200 whitespace-nowrap transition-opacity duration-500">
+                    ARROWS / WASD OR JOYSTICK • SPACE / FIRE
+                </div>
+            </div>
+
+            <!-- Vintage Hardware Palette Switcher -->
+            <div class="grid grid-cols-4 gap-2 pt-1">
+                <button data-pal="nes" class="pal-btn py-2 px-2 rounded-xl bg-pink-500 text-white font-arcade text-[9px] sm:text-[10px] transition">
+                    NES RGB
+                </button>
+                <button data-pal="dmg" class="pal-btn py-2 px-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-lime-300 font-arcade text-[9px] sm:text-[10px] transition">
+                    GAME BOY
+                </button>
+                <button data-pal="cga" class="pal-btn py-2 px-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-fuchsia-300 font-arcade text-[9px] sm:text-[10px] transition">
+                    1981 CGA
+                </button>
+                <button data-pal="amber" class="pal-btn py-2 px-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 font-arcade text-[9px] sm:text-[10px] transition">
+                    VECTOR
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT: Live 8x8 Sprite ROM Editor + Physical Joystick & Sanwa Buttons (5 Cols) -->
+        <section class="lg:col-span-5 flex flex-col justify-between gap-5 bg-black/35 rounded-2xl border border-white/10 p-5">
+
+            <!-- Top Half: Live 8x8 Pixel Sprite ROM Editor (Updates Player Ship Live!) -->
+            <div class="flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="font-arcade text-[10px] text-cyan-300">SPRITE ROM [8x8 SHIP]</span>
+                    <button id="presetShipBtn" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 font-arcade text-[8px] text-white transition">
+                        SWAP HULL
+                    </button>
+                </div>
+                <p class="text-[11px] text-zinc-400">
+                    Click pixels below to customize your starfighter sprite in real time:
+                </p>
+
+                <!-- 8x8 Interactive Pixel Matrix -->
+                <div class="flex items-center justify-center py-1">
+                    <div id="spriteEditorGrid" class="grid grid-cols-8 gap-1 p-2.5 rounded-xl bg-zinc-950 border border-white/15">
+                        <!-- 64 clickable pixel cells injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Half: Tactile Arcade Control Deck (Ball-Top Joystick + Fire/Warp Buttons) -->
+            <div class="border-t border-white/10 pt-4 flex items-center justify-around gap-4">
+
+                <!-- Interactive Drag Ball-Top Joystick -->
+                <div class="flex flex-col items-center gap-2">
+                    <div id="joystickBase" class="joystick-well relative w-28 h-28 rounded-full border-2 border-zinc-700 flex items-center justify-center">
+                        <!-- Metal Shaft & Red Ball Top -->
+                        <div id="joystickStick" class="joystick-ball w-12 h-12 rounded-full cursor-grab active:cursor-grabbing relative"></div>
+                    </div>
+                    <span class="font-arcade text-[8px] text-zinc-400">8-WAY STICK</span>
+                </div>
+
+                <!-- Dual Convex Sanwa Action Buttons -->
+                <div class="flex flex-col items-center gap-3">
+                    <div class="flex items-center gap-4">
+                        <div class="flex flex-col items-center gap-1.5">
+                            <button id="fireBtn" class="sanwa-btn w-16 h-16 rounded-full bg-red-600 border-2 border-red-400 font-arcade text-[10px] text-white flex items-center justify-center">
+                                FIRE
+                            </button>
+                            <span class="font-arcade text-[8px] text-zinc-400">BTN A</span>
+                        </div>
+
+                        <div class="flex flex-col items-center gap-1.5">
+                            <button id="novaBtn" class="sanwa-btn sanwa-btn-cyan w-16 h-16 rounded-full bg-cyan-500 border-2 border-cyan-300 font-arcade text-[10px] text-zinc-950 flex items-center justify-center">
+                                NOVA
+                            </button>
+                            <span class="font-arcade text-[8px] text-zinc-400">BTN B</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * 1984 Astro-Bit Arcade Cabinet & Live 8x8 Sprite ROM Engine
+         * ----------------------------------------------------------
+         * Combines a playable 60fps retro space shooter with an interactive
+         * 8x8 pixel sprite editor that modifies the player's ship geometry live,
+         * selectable vintage CRT color palettes (NES, Game Boy, CGA, Vector),
+         * virtual + keyboard arcade controls, and Tone.js chiptune synthesis.
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // ---------------------------------------------------------
+            // 1. VINTAGE HARDWARE COLOR PALETTES
+            // ---------------------------------------------------------
+            const palettes = {
+                nes: {
+                    bg: '#07060d',
+                    stars: ['#38bdf8', '#f472b6', '#fde047'],
+                    shipPrimary: '#f8fafc',
+                    shipAccent: '#ff2a6d',
+                    laser: '#05d9e8',
+                    enemy: '#ff9e00',
+                    explosion: '#ff2a6d'
+                },
+                dmg: {
+                    bg: '#1b2615',
+                    stars: ['#4d6b3c', '#6a8f52', '#8bac0f'],
+                    shipPrimary: '#9bbc0f',
+                    shipAccent: '#8bac0f',
+                    laser: '#9bbc0f',
+                    enemy: '#8bac0f',
+                    explosion: '#9bbc0f'
+                },
+                cga: {
+                    bg: '#000000',
+                    stars: ['#55ffff', '#ff55ff', '#ffffff'],
+                    shipPrimary: '#ffffff',
+                    shipAccent: '#ff55ff',
+                    laser: '#55ffff',
+                    enemy: '#ff55ff',
+                    explosion: '#ffffff'
+                },
+                amber: {
+                    bg: '#120a02',
+                    stars: ['#78350f', '#b45309', '#f59e0b'],
+                    shipPrimary: '#fbbf24',
+                    shipAccent: '#f59e0b',
+                    laser: '#fef08a',
+                    enemy: '#f59e0b',
+                    explosion: '#fbbf24'
+                }
+            };
+
+            const state = {
+                palette: 'nes',
+                score: 450,
+                hiScore: 12800,
+                credits: 2,
+                wave: 1,
+                sfxOn: false,
+                novaCharge: 100
+            };
+
+            // ---------------------------------------------------------
+            // 2. 8-BIT CHIPTUNE SYNTHESIZER (Tone.js)
+            // ---------------------------------------------------------
+            let pulseSynth = null;
+            let noiseSynth = null;
+
+            async function toggleSfx() {
+                const btn = document.getElementById('sfxToggleBtn');
+                if (!state.sfxOn) {
+                    await Tone.start();
+                    pulseSynth = new Tone.Synth({
+                        oscillator: { type: 'square' },
+                        envelope: { attack: 0.002, decay: 0.09, sustain: 0, release: 0.04 }
+                    }).toDestination();
+                    pulseSynth.volume.value = -13;
+
+                    noiseSynth = new Tone.NoiseSynth({
+                        noise: { type: 'white' },
+                        envelope: { attack: 0.002, decay: 0.16, sustain: 0, release: 0.05 }
+                    }).toDestination();
+                    noiseSynth.volume.value = -12;
+
+                    state.sfxOn = true;
+                    btn.textContent = '8-BIT SFX: ON';
+                    btn.classList.add('bg-cyan-400', 'text-zinc-950');
+                    playCoinChime();
+                } else {
+                    state.sfxOn = false;
+                    btn.textContent = '8-BIT SFX: OFF';
+                    btn.classList.remove('bg-cyan-400', 'text-zinc-950');
+                }
+            }
+
+            function playLaserSfx() {
+                if (!state.sfxOn || !pulseSynth) return;
+                pulseSynth.triggerAttackRelease('C6', '32n');
+                pulseSynth.frequency.rampTo(240, 0.08);
+            }
+
+            function playExplosionSfx() {
+                if (!state.sfxOn || !noiseSynth) return;
+                noiseSynth.triggerAttackRelease('16n');
+            }
+
+            function playCoinChime() {
+                if (!state.sfxOn || !pulseSynth) return;
+                const now = Tone.now();
+                pulseSynth.triggerAttackRelease('B5', '32n', now);
+                pulseSynth.triggerAttackRelease('E6', '16n', now + 0.07);
+            }
+
+            document.getElementById('sfxToggleBtn').addEventListener('click', toggleSfx);
+
+            document.getElementById('insertCoinBtn').addEventListener('click', async () => {
+                if (!state.sfxOn) await toggleSfx();
+                else playCoinChime();
+                state.credits = Math.min(99, state.credits + 1);
+                document.getElementById('creditCount').textContent = String(state.credits).padStart(2, '0');
+                triggerNovaBlast();
+            });
+
+            // ---------------------------------------------------------
+            // 3. LIVE 8x8 PIXEL SPRITE ROM EDITOR
+            // ---------------------------------------------------------
+            const shipPresets = [
+                // Classic Galaga-inspired Twin-Wing Fighter (0 = empty, 1 = hull, 2 = accent)
+                [
+                    0,0,0,1,1,0,0,0,
+                    0,0,0,1,1,0,0,0,
+                    0,0,1,2,2,1,0,0,
+                    0,1,1,1,1,1,1,0,
+                    1,2,1,1,1,1,2,1,
+                    1,0,1,2,2,1,0,1,
+                    1,0,1,0,0,1,0,1,
+                    0,0,2,0,0,2,0,0
+                ],
+                // Dart Interceptor
+                [
+                    0,0,0,2,2,0,0,0,
+                    0,0,1,1,1,1,0,0,
+                    0,0,1,2,2,1,0,0,
+                    0,1,1,1,1,1,1,0,
+                    1,1,2,1,1,2,1,1,
+                    1,0,0,1,1,0,0,1,
+                    0,0,1,0,0,1,0,0,
+                    0,2,0,0,0,0,2,0
+                ],
+                // Space Invader Cruiser
+                [
+                    0,0,1,0,0,1,0,0,
+                    0,0,0,1,1,0,0,0,
+                    0,0,1,1,1,1,0,0,
+                    0,1,2,1,1,2,1,0,
+                    1,1,1,1,1,1,1,1,
+                    1,0,1,1,1,1,0,1,
+                    1,0,1,0,0,1,0,1,
+                    0,0,0,2,2,0,0,0
+                ]
+            ];
+
+            let currentPresetIdx = 0;
+            let spritePixels = [...shipPresets[0]];
+            const spriteEditorGrid = document.getElementById('spriteEditorGrid');
+
+            function renderSpriteEditor() {
+                spriteEditorGrid.innerHTML = '';
+                const pal = palettes[state.palette];
+                spritePixels.forEach((val, idx) => {
+                    const cell = document.createElement('button');
+                    cell.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded-xs border border-white/10 transition-transform active:scale-90';
+                    if (val === 1) cell.style.backgroundColor = pal.shipPrimary;
+                    else if (val === 2) cell.style.backgroundColor = pal.shipAccent;
+                    else cell.style.backgroundColor = '#121218';
+
+                    cell.addEventListener('click', () => {
+                        // Cycle pixel state: Empty (0) -> Primary Hull (1) -> Neon Accent (2) -> Empty (0)
+                        spritePixels[idx] = (spritePixels[idx] + 1) % 3;
+                        renderSpriteEditor();
+                    });
+                    spriteEditorGrid.appendChild(cell);
+                });
+            }
+
+            document.getElementById('presetShipBtn').addEventListener('click', () => {
+                currentPresetIdx = (currentPresetIdx + 1) % shipPresets.length;
+                spritePixels = [...shipPresets[currentPresetIdx]];
+                renderSpriteEditor();
+            });
+
+            renderSpriteEditor();
+
+            // Palette Buttons
+            document.querySelectorAll('.pal-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.pal-btn').forEach(b => {
+                        b.classList.remove('bg-pink-500', 'text-white');
+                        b.classList.add('bg-zinc-800');
+                    });
+                    btn.classList.remove('bg-zinc-800');
+                    btn.classList.add('bg-pink-500', 'text-white');
+                    state.palette = btn.dataset.pal;
+                    renderSpriteEditor();
+                });
+            });
+
+            // ---------------------------------------------------------
+            // 4. GAME ENTITIES & ARCADE CONTROLS
+            // ---------------------------------------------------------
+            const ship = { x: 0.5, y: 0.84, vx: 0, vy: 0, cooldown: 0 };
+            const keys = { left: false, right: false, up: false, down: false, fire: false };
+            let lasers = [];
+            let asteroids = [];
+            let particles = [];
+            let stars = [];
+
+            for (let i = 0; i < 45; i++) {
+                stars.push({
+                    x: Math.random(),
+                    y: Math.random(),
+                    speed: 0.0015 + Math.random() * 0.004,
+                    size: Math.random() > 0.7 ? 3 : 2,
+                    colorIdx: i % 3
+                });
+            }
+
+            function spawnAsteroid() {
+                asteroids.push({
+                    x: 0.1 + Math.random() * 0.8,
+                    y: -0.06,
+                    vx: (Math.random() - 0.5) * 0.003,
+                    vy: 0.0028 + Math.random() * 0.0025 + state.wave * 0.0003,
+                    radius: 0.036 + Math.random() * 0.022,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.06
+                });
+            }
+
+            function fireLaser() {
+                if (ship.cooldown > 0) return;
+                lasers.push({ x: ship.x, y: ship.y - 0.04, vy: -0.018 });
+                ship.cooldown = 10;
+                playLaserSfx();
+                document.getElementById('gameHint').style.opacity = '0';
+            }
+
+            function triggerNovaBlast() {
+                // Clears screen with retro pixel explosion burst
+                for (let i = 0; i < 36; i++) {
+                    const ang = (i / 36) * Math.PI * 2;
+                    particles.push({
+                        x: ship.x,
+                        y: ship.y,
+                        vx: Math.cos(ang) * (0.006 + Math.random() * 0.008),
+                        vy: Math.sin(ang) * (0.006 + Math.random() * 0.008),
+                        life: 1.0
+                    });
+                }
+                asteroids.forEach(a => {
+                    state.score += 100;
+                    for (let j = 0; j < 8; j++) {
+                        particles.push({
+                            x: a.x,
+                            y: a.y,
+                            vx: (Math.random() - 0.5) * 0.012,
+                            vy: (Math.random() - 0.5) * 0.012,
+                            life: 1.0
+                        });
+                    }
+                });
+                asteroids = [];
+                updateScoreHud();
+                playExplosionSfx();
+            }
+
+            function updateScoreHud() {
+                if (state.score > state.hiScore) state.hiScore = state.score;
+                state.wave = 1 + Math.floor(state.score / 1500);
+                document.getElementById('scoreDisplay').textContent = String(state.score).padStart(6, '0');
+                document.getElementById('hiScoreDisplay').textContent = String(state.hiScore).padStart(6, '0');
+                document.getElementById('waveDisplay').textContent = String(state.wave).padStart(2, '0');
+            }
+
+            // Keyboard Listeners
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    keys.fire = true;
+                    document.getElementById('fireBtn').classList.add('pressed');
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+                if (e.key === ' ') {
+                    keys.fire = false;
+                    document.getElementById('fireBtn').classList.remove('pressed');
+                }
+            });
+
+            // Sanwa Button Listeners
+            const fireBtn = document.getElementById('fireBtn');
+            fireBtn.addEventListener('mousedown', () => { keys.fire = true; fireLaser(); });
+            window.addEventListener('mouseup', () => { keys.fire = false; });
+            fireBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                keys.fire = true;
+                fireLaser();
+            }, { passive: false });
+            fireBtn.addEventListener('touchend', () => { keys.fire = false; });
+
+            document.getElementById('novaBtn').addEventListener('click', triggerNovaBlast);
+
+            // Virtual Ball-Top Joystick Dragging
+            const joystickBase = document.getElementById('joystickBase');
+            const joystickStick = document.getElementById('joystickStick');
+            let stickDragging = false;
+            let stickNormX = 0;
+            let stickNormY = 0;
+
+            function updateJoystick(clientX, clientY) {
+                const rect = joystickBase.getBoundingClientRect();
+                const cx = rect.left + rect.width * 0.5;
+                const cy = rect.top + rect.height * 0.5;
+                const maxR = rect.width * 0.32;
+
+                let dx = clientX - cx;
+                let dy = clientY - cy;
+                const dist = Math.hypot(dx, dy);
+                if (dist > maxR) {
+                    dx = (dx / dist) * maxR;
+                    dy = (dy / dist) * maxR;
+                }
+
+                joystickStick.style.transform = `translate(${dx}px, ${dy}px)`;
+                stickNormX = dx / maxR;
+                stickNormY = dy / maxR;
+                document.getElementById('gameHint').style.opacity = '0';
+            }
+
+            function resetJoystick() {
+                stickDragging = false;
+                stickNormX = 0;
+                stickNormY = 0;
+                joystickStick.style.transform = 'translate(0px, 0px)';
+            }
+
+            joystickBase.addEventListener('mousedown', (e) => {
+                stickDragging = true;
+                updateJoystick(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (stickDragging) updateJoystick(e.clientX, e.clientY);
+            });
+            window.addEventListener('mouseup', resetJoystick);
+
+            joystickBase.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    stickDragging = true;
+                    updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            window.addEventListener('touchmove', (e) => {
+                if (stickDragging && e.touches.length > 0) {
+                    updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            window.addEventListener('touchend', resetJoystick);
+
+            // Allow direct pointer tap/drag on CRT screen too
+            canvas.addEventListener('mousemove', (e) => {
+                if (e.buttons === 1) {
+                    const rect = canvas.getBoundingClientRect();
+                    ship.x = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
+                    fireLaser();
+                }
+            });
+
+            // ---------------------------------------------------------
+            // 5. RESPONSIVE RETRO CANVAS & GAME LOOP
+            // ---------------------------------------------------------
+            let width = 0;
+            let height = 0;
+
+            function resize() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = Math.max(1, Math.floor(rect.width));
+                height = Math.max(1, Math.floor(rect.height));
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.imageSmoothingEnabled = false;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            let spawnTimer = 0;
+
+            function animate() {
+                const pal = palettes[state.palette];
+
+                // Clear CRT phosphor background
+                ctx.fillStyle = pal.bg;
+                ctx.fillRect(0, 0, width, height);
+
+                // 1. Scrolling Pixel Starfield
+                stars.forEach(s => {
+                    s.y += s.speed;
+                    if (s.y > 1) { s.y = 0; s.x = Math.random(); }
+                    ctx.fillStyle = pal.stars[s.colorIdx];
+                    ctx.fillRect(Math.floor(s.x * width), Math.floor(s.y * height), s.size, s.size);
+                });
+
+                // 2. Update Player Starfighter Movement
+                const speed = 0.011;
+                let moveX = stickNormX;
+                let moveY = stickNormY;
+                if (keys.left) moveX -= 1;
+                if (keys.right) moveX += 1;
+                if (keys.up) moveY -= 1;
+                if (keys.down) moveY += 1;
+
+                ship.x = Math.max(0.08, Math.min(0.92, ship.x + moveX * speed));
+                ship.y = Math.max(0.25, Math.min(0.90, ship.y + moveY * speed));
+
+                if (ship.cooldown > 0) ship.cooldown--;
+                if (keys.fire) fireLaser();
+
+                // 3. Draw Player 8x8 Custom Pixel Sprite + Thruster Flame
+                const pixelSize = Math.max(3, Math.floor(Math.min(width, height) * 0.011));
+                const shipLeft = Math.floor(ship.x * width - pixelSize * 4);
+                const shipTop = Math.floor(ship.y * height - pixelSize * 4);
+
+                for (let r = 0; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        const cellVal = spritePixels[r * 8 + c];
+                        if (cellVal === 0) continue;
+                        ctx.fillStyle = cellVal === 1 ? pal.shipPrimary : pal.shipAccent;
+                        ctx.fillRect(shipLeft + c * pixelSize, shipTop + r * pixelSize, pixelSize, pixelSize);
+                    }
+                }
+
+                // Flickering 8-bit Engine Exhaust
+                if (Math.random() > 0.25) {
+                    ctx.fillStyle = pal.laser;
+                    ctx.fillRect(shipLeft + pixelSize * 3, shipTop + pixelSize * 8, pixelSize * 2, pixelSize * (1 + Math.floor(Math.random() * 2)));
+                }
+
+                // 4. Update & Render Twin Pixel Lasers
+                for (let i = lasers.length - 1; i >= 0; i--) {
+                    const l = lasers[i];
+                    l.y += l.vy;
+                    if (l.y < -0.05) {
+                        lasers.splice(i, 1);
+                        continue;
+                    }
+                    ctx.fillStyle = pal.laser;
+                    const lx = Math.floor(l.x * width);
+                    const ly = Math.floor(l.y * height);
+                    ctx.fillRect(lx - pixelSize * 2.5, ly, 3, 12);
+                    ctx.fillRect(lx + pixelSize * 2.5 - 3, ly, 3, 12);
+                }
+
+                // 5. Spawn & Render Vector-Polygon Asteroids
+                spawnTimer++;
+                if (spawnTimer > Math.max(24, 58 - state.wave * 4)) {
+                    spawnTimer = 0;
+                    spawnAsteroid();
+                }
+
+                for (let i = asteroids.length - 1; i >= 0; i--) {
+                    const a = asteroids[i];
+                    a.x += a.vx;
+                    a.y += a.vy;
+                    a.rot += a.vRot;
+
+                    if (a.y > 1.08) {
+                        asteroids.splice(i, 1);
+                        continue;
+                    }
+
+                    // Laser Collision Check
+                    let destroyed = false;
+                    for (let j = lasers.length - 1; j >= 0; j--) {
+                        const l = lasers[j];
+                        if (Math.hypot(a.x - l.x, a.y - l.y) < a.radius * 1.15) {
+                            lasers.splice(j, 1);
+                            destroyed = true;
+                            break;
+                        }
+                    }
+
+                    if (destroyed) {
+                        asteroids.splice(i, 1);
+                        state.score += 150;
+                        updateScoreHud();
+                        playExplosionSfx();
+                        for (let p = 0; p < 12; p++) {
+                            particles.push({
+                                x: a.x,
+                                y: a.y,
+                                vx: (Math.random() - 0.5) * 0.011,
+                                vy: (Math.random() - 0.5) * 0.011,
+                                life: 1.0
+                            });
+                        }
+                        continue;
+                    }
+
+                    // Draw Retro Octagonal Vector Asteroid
+                    const ax = a.x * width;
+                    const ay = a.y * height;
+                    const ar = a.radius * Math.min(width, height);
+                    ctx.save();
+                    ctx.translate(ax, ay);
+                    ctx.rotate(a.rot);
+                    ctx.strokeStyle = pal.enemy;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    const sides = 7;
+                    for (let s = 0; s <= sides; s++) {
+                        const ang = (s / sides) * Math.PI * 2;
+                        const jag = (s % 2 === 0) ? 1.0 : 0.76;
+                        const px = Math.cos(ang) * ar * jag;
+                        const py = Math.sin(ang) * ar * jag;
+                        if (s === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 6. Retro Pixel Explosion Shards
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= 0.04;
+                    if (p.life <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.fillStyle = pal.explosion;
+                    ctx.fillRect(Math.floor(p.x * width), Math.floor(p.y * height), 4, 4);
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        };
+    </script>
+</body>
+</html><style>*{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}</style>
